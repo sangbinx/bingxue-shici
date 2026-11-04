@@ -774,7 +774,11 @@ body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0
     color: #888;
     font-size: 0.9em;
 } 
+
+
 </style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
 <!--
@@ -822,7 +826,7 @@ body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0
     <button onclick="openJianSuoLiuCun()">📋 检索留存</button>
     <button onclick="openManage()">📁 资料整理</button>
     <div class="links-wrapper">
-      <button onclick="toggleLinks()">🔗 相关链接</button>
+    <button onclick="safeToggleLinks()">🔗 相关链接</button>
       <div class="links-submenu" id="linksSubmenu"></div>
     </div>
   </div>
@@ -1224,7 +1228,14 @@ function closeAllLeftAndRightAndLinks() {
 }
 
 function beforeCenterAction() {
-    closeAllLeftAndRightAndLinks();
+    // 1. 强制调用咱们最彻底的新清理函数（清空高度、隐藏词牌）
+    if (typeof closeAllLeftSubmenus === 'function') closeAllLeftSubmenus();
+    if (typeof closeAllRightSubmenus === 'function') closeAllRightSubmenus();
+    
+    // 2. 执行您原有的全局清理逻辑（处理相关链接、按钮高亮等）
+    if (typeof closeAllLeftAndRightAndLinks === 'function') {
+        closeAllLeftAndRightAndLinks();
+    }
 }
 
 // 包装中心按钮
@@ -1239,7 +1250,7 @@ const originalOpenManual = window.openManual;
 const originalExportEditedData = window.exportEditedData;
 
 window.openSearch = function() { beforeCenterAction(); if(originalOpenSearch) originalOpenSearch(); };
-window.toggleLinks = function() { beforeCenterAction(); if(originalToggleLinks) originalToggleLinks(); };
+// window.toggleLinks = function() { beforeCenterAction(); if(originalToggleLinks) originalToggleLinks(); };
 window.showTodayPoems = function() { beforeCenterAction(); if(originalShowTodayPoems) originalShowTodayPoems(); };
 window.openGuestbook = function() { beforeCenterAction(); if(originalOpenGuestbook) originalOpenGuestbook(); };
 window.openVideoGallery = function() { beforeCenterAction(); if(originalOpenVideoGallery) originalOpenVideoGallery(); };
@@ -1357,6 +1368,31 @@ function sharePoem(poemId) {
 
 // ★★★ 分享单首诗词 ★★★
 
+// 显示加载中提示
+function showLoadingOverlay() {
+    var loader = document.createElement('div');
+    loader.id = 'share-loading-overlay';
+    loader.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.6); z-index: 99998;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: white; font-size: 16px; font-family: sans-serif;
+    `;
+    loader.innerHTML = `
+        <div style="width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px;"></div>
+        <div>正在生成精美卡片...</div>
+        <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+    `;
+    document.body.appendChild(loader);
+}
+
+// 关闭加载中提示
+function hideLoadingOverlay() {
+    var loader = document.getElementById('share-loading-overlay');
+    if (loader) loader.remove();
+}
+
+// 1. 生成诗词卡片并分享
 function sharePoemAction(poemId) {
     var poem = getPoemById(poemId);
     if (!poem) return;
@@ -1365,9 +1401,9 @@ function sharePoemAction(poemId) {
     var title = d.title || '';
     var date = d.date || '';
     var body = d.body || '';
-    //var url = window.location.origin + '/poem/' + poemId + '?from=share';
-    var url = window.location.href.split('?')[0] + '?poem=' + poemId + '?from=share';
-    // 构建分享文案
+    
+    var url = window.location.href.split('?')[0] + '?poem=' + poemId + '&from=share';
+
     var shareText = '《' + title + '》——冰雪';
     if (date) {
         shareText += '（' + date + '）';
@@ -1379,25 +1415,179 @@ function sharePoemAction(poemId) {
         }
         shareText += '\n' + firstLine;
     }
+    var finalCopyText = shareText + '\n\n' + url;
 
-    // 手机：调用系统原生分享面板
+    var lines = body.split('\n').filter(function(line) { return line.trim() !== ''; });
+    var excerptLines = lines.slice(0, 3);
+    
+    var finalBody = excerptLines.map(function(line) { 
+        return line.trim(); 
+    }).join('<br>'); // 注意这里：直接变成了 <br> 换行，去掉 \n
+    
+    // 如果是三句，给第三句尾巴加上省略号
+    if (lines.length > 3) {
+        finalBody += '...';
+    }
+    var card = document.createElement('div');
+    card.style.cssText = `
+        position: fixed; left: -9999px; top: 0;
+        width: 400px; padding: 40px 30px;
+        background-color: #e3f2fd;
+        background-image: linear-gradient(90deg, rgba(100, 150, 160, 0.12) 1px, transparent 1px), linear-gradient(rgba(100, 150, 160, 0.08) 1px, transparent 1px);
+        background-size: 25px 25px;
+        border: 1px solid #c2d6d8;
+        border-radius: 12px;
+        font-family: 'KaiTi', 'STKaiti', 'SimSun', serif;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        box-sizing: border-box;
+    `;
+
+    let cardHTML = `
+        <div style="text-align: center; margin-bottom: 25px;">
+            <h1 style="font-size: 28px; color: #1b5e20; margin: 0 0 10px 0; font-weight: bold; letter-spacing: 2px;">${title}</h1>
+            <div style="font-size: 16px; color: #444; letter-spacing: 4px;">冰雪</div>
+            ${date ? `<div style="font-size: 14px; color: #666; margin-top: 5px;">${date}</div>` : ''}
+        </div>
+        <div style="font-size: 20px; color: #1a1a1a; line-height: 1.8; text-align: left; padding-left: 80px; margin-bottom: 30px;">
+              ${finalBody}
+       </div>
+        <div style="text-align: center; border-top: 1px dashed #99b8bb; padding-top: 15px;">
+            <div style="background: #ffffff; padding: 10px; border-radius: 8px; display: inline-block; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <img src="qrcode.jpg" style="width: 80px; height: 80px; display: block; margin: 0 auto;" crossorigin="anonymous" />
+                <div style="font-size: 12px; color: #555; margin-top: 5px;">扫码看全诗</div>
+            </div>
+        </div>
+    `;
+    card.innerHTML = cardHTML;
+    document.body.appendChild(card);
+
+    // 显示加载框
+    showLoadingOverlay(); 
+
+    html2canvas(card, { 
+        scale: 1.5, 
+        useCORS: true,
+        logging: false,
+        ignoreElements: function(element) {
+            return element.tagName === 'VIDEO';
+        }
+    }).then(canvas => {
+        hideLoadingOverlay(); 
+        document.body.removeChild(card);
+        showSharePreview(canvas.toDataURL('image/png'), finalCopyText);
+    }).catch(err => {
+        hideLoadingOverlay(); 
+        console.error("生成图片失败", err);
+        document.body.removeChild(card);
+        fallbackCopyText(finalCopyText, url, title, shareText);
+    });
+}
+
+// 2. 生成全站分享名片
+function shareWebsite() {
+    const card = document.createElement('div');
+    card.style.cssText = `
+        position: fixed; left: -9999px; top: 0;
+        width: 400px; padding: 40px 30px;
+        background-color: #edf4f5;
+        background-image: linear-gradient(90deg, rgba(100, 150, 160, 0.08) 1px, transparent 1px), linear-gradient(rgba(100, 150, 160, 0.08) 1px, transparent 1px);
+        background-size: 25px 25px;
+        border: 1px solid #c2d6d8;
+        border-radius: 12px;
+        font-family: 'KaiTi', 'STKaiti', 'SimSun', serif;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        box-sizing: border-box; text-align: center;
+    `;
+
+    card.innerHTML = `
+        <h1 style="font-size: 26px; color: #1b5e20; margin-bottom: 15px; font-weight: bold;">冰雪诗词 · 数字图书馆</h1>
+        <div style="font-size: 15px; color: #1a1a1a; line-height: 1.6; margin-bottom: 25px; text-align: left; text-indent: 2em;">
+            诗人冰雪，2019年9月至2026年3月创作古典诗词共2000余首，涵盖五绝、五律、七绝、七律及百余种词牌。欢迎扫码品鉴。
+        </div>
+        <div style="background: #ffffff; padding: 15px; border-radius: 8px; display: inline-block; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+            <img src="qrcode.jpg" style="width: 140px; height: 140px; display: block; margin: 0 auto;" crossorigin="anonymous" />
+            <div style="font-size: 13px; color: #444; margin-top: 10px;">长按识别，欣赏更多原创诗词</div>
+        </div>
+    `;
+    document.body.appendChild(card);
+
+    // 显示加载框
+    showLoadingOverlay();
+
+    html2canvas(card, { 
+        scale: 1.5, 
+        useCORS: true,
+        logging: false,
+        ignoreElements: function(element) {
+            return element.tagName === 'VIDEO';
+        }
+    }).then(canvas => {
+        hideLoadingOverlay();
+        document.body.removeChild(card);
+        showSharePreview(canvas.toDataURL('image/png'), "");
+    }).catch(err => {
+        hideLoadingOverlay();
+        console.error("生成图片失败", err);
+        alert("生成图片失败");
+        document.body.removeChild(card);
+    });
+}
+
+// 3. 弹出预览窗口 (辅助函数，千万别漏)
+function showSharePreview(imgData, copyText) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.8); z-index: 99999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+    `;
+    
+    // 如果有复制文本，才显示复制按钮，否则只显示关闭
+    let copyBtnHtml = copyText ? `<button id="btn-copy-link" style="padding: 10px 25px; background: #4caf50; color: white; border: none; border-radius: 20px; font-size: 15px; cursor: pointer;">🔗 复制链接</button>` : '';
+
+    overlay.innerHTML = `
+        <p style="color: white; font-size: 16px; margin-bottom: 10px;">长按下方图片保存，或点击按钮复制链接</p>
+        <img src="${imgData}" style="max-width: 85%; max-height: 65vh; border-radius: 8px; box-shadow: 0 5px 20px rgba(0,0,0,0.5); margin-bottom: 20px;" />
+        
+        <div style="display: flex; gap: 15px;">
+            ${copyBtnHtml}
+            <button style="padding: 10px 25px; background: #e74c3c; color: white; border: none; border-radius: 20px; font-size: 15px; cursor: pointer;" onclick="this.parentNode.parentNode.remove()">关闭</button>
+        </div>
+    `;
+    
+    overlay.onclick = function(e) {
+        if (e.target === overlay) overlay.remove();
+    };
+    
+    document.body.appendChild(overlay);
+
+    if (copyText) {
+        document.getElementById('btn-copy-link').onclick = function() {
+            copyTextToClipboard(copyText);
+            this.innerText = "✅ 已复制";
+            this.style.background = "#2e7d32";
+        };
+    }
+}
+
+// 4. 辅助函数：复制文本 (辅助函数)
+function copyTextToClipboard(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+}
+
+// 5. 降级函数：截图失败时走原生分享 (辅助函数)
+function fallbackCopyText(copyText, url, title, shareText) {
     if (navigator.share) {
-        navigator.share({
-            title: title,
-            text: shareText,
-            url: url
-        }).catch(function() {});
-    } 
-    // 电脑：降级为复制链接
-    else {
-        var textarea = document.createElement('textarea');
-        textarea.value = shareText + '\n\n' + url;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
+        navigator.share({ title: title, text: shareText, url: url }).catch(function() {});
+    } else {
+        copyTextToClipboard(copyText);
         alert('链接已复制到剪贴板，可以粘贴分享给好友');
     }
 }
@@ -1570,10 +1760,23 @@ function closeAllSubmenus() {
     document.querySelectorAll('.submenu').forEach(s => s.classList.remove('open'));
 }
 function closeAllLeftSubmenus() {
-    document.querySelectorAll('[id^="submenu-genre-"]').forEach(s => s.classList.remove('open'));
+    document.querySelectorAll('[id^="submenu-genre-"]').forEach(s => {
+        s.classList.remove('open');
+        s.style.maxHeight = ''; // 清空强制撑开的高度
+        // 隐藏里面动态生成的词牌面板
+        var expandArea = s.querySelector('.cipai-expand-area');
+        if (expandArea) expandArea.style.display = 'none';
+    });
 }
+
 function closeAllRightSubmenus() {
-    document.querySelectorAll('[id^="submenu-theme-"]').forEach(s => s.classList.remove('open'));
+    document.querySelectorAll('[id^="submenu-theme-"]').forEach(s => {
+        s.classList.remove('open');
+        s.style.maxHeight = ''; 
+        // 隐藏里面动态生成的词牌面板
+        var cipaiArea = s.querySelector('.right-cipai-area');
+        if (cipaiArea) cipaiArea.style.display = 'none';
+    });
 }
 function clearAllActive() {
     document.querySelectorAll('.menu-title.active').forEach(el => el.classList.remove('active'));
@@ -1631,15 +1834,77 @@ function buildLeftSidebar() {
     });
     html += '</div>';
     html += '<div class="submenu-fixed-area">';
+    
     GENRES.forEach(g => {
         html += '<div class="submenu" id="submenu-genre-' + g.replace(/[^a-zA-Z\u4e00-\u9fa5]/g, '') + '">';
-        THEMES.forEach(th => {
-            html += '<a onclick="showFilteredByGenre(\'' + g + '\', \'' + th + '\'); setActiveSubmenu(this);">' + th.split('与')[0].slice(0,2) + '</a>';
-        });
+        
+        // ★★★ 核心修改：专门针对“词牌诗词”特殊处理 ★★★
+        if (g === '词牌诗词') {
+            // 1. 外层直接作为一个包裹，点击展开/收起
+            html += '<div class="cipai-expand-area" style="display:none; max-height: 350px; overflow-y: auto; padding: 5px; border: 1px solid #c8e6c9; border-radius: 6px; margin-top: 5px; margin-bottom: 10px;">';
+            html += '<div class="cipai-tags" style="display:flex; flex-wrap:wrap; gap:6px;">';
+            TOP20.forEach(cpai => {
+                html += '<span onclick="selectCiPaiInline(this, \'' + cpai + '\')" style="padding:4px 8px; background:#f0f0f0; border-radius:4px; cursor:pointer; font-size:14px; color:#333;">' + cpai + '</span>';
+            });
+            html += '<span onclick="selectCiPaiInline(this, \'其他词牌\')" style="padding:4px 8px; background:#f0f0f0; border-radius:4px; cursor:pointer; font-size:14px; color:#333;">其他词牌</span>';
+            html += '</div>';
+            
+            // 2. 主题容器
+            html += '<div class="cipai-themes-area" id="themes-area-inline" style="display:none; border-top:1px dashed #ccc; padding-top:10px; margin-top:10px;"></div>';
+            html += '</div>';
+        } else {
+            // 四大诗体：保持原样
+            THEMES.forEach(th => {
+                html += '<a onclick="showFilteredByGenre(\'' + g + '\', \'' + th + '\'); setActiveSubmenu(this);">' + th.split('与')[0].slice(0,2) + '</a>';
+            });
+        }
+        
         html += '</div>';
     });
     html += '</div>';
     sb.innerHTML = html;
+}
+
+
+// 2. 点击具体词牌（高亮、显示主题，同时展示该词牌下所有诗词）
+function selectCiPaiInline(el, cipai) {
+    // === 原有功能：高亮与显示主题 ===
+    // 重置所有词牌颜色
+    var tagsBox = el.parentNode;
+    var allTags = tagsBox.querySelectorAll('span');
+    allTags.forEach(function(tag) {
+        tag.style.background = '#f0f0f0';
+        tag.style.color = '#333';
+    });
+    
+    // 高亮当前选中的词牌
+    el.style.background = '#2e7d32';
+    el.style.color = '#fff';
+    
+    // 显示下方的主题区域
+    var themesArea = document.getElementById('themes-area-inline');
+    themesArea.style.display = 'block';
+    
+    // 渲染主题按钮
+    var html = '';
+    THEMES.forEach(function(th) {
+        html += '<a onclick="showFilteredByGenre(\'' + cipai + '\', \'' + th + '\'); setActiveSubmenu(this);" style="display:inline-block; padding:4px 8px; margin:3px; background:#fff; border:1px solid #ccc; border-radius:12px; font-size:13px; color:#333; text-decoration:none;">' + th.split('与')[0].slice(0,2) + '</a>';
+    });
+    themesArea.innerHTML = html;
+
+    // === ★ 新增功能：立刻在展示区显示该词牌的所有诗词 ★ ===
+    let f1;
+    if (cipai === '其他词牌') {
+        // 如果点的是“其他词牌”
+        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
+    } else {
+        // 如果点的是具体的20个词牌之一（用 includes 防止副标题漏搜）
+        f1 = POEMS.filter(p => p.genre.includes(cipai));
+    }
+    
+    // 调用您原本的渲染函数，并在标题处带上“全部”字样
+    render(cipai + ' · 全部', f1);
+    scrollToContent();
 }
 
 function buildRightSidebar() {
@@ -1654,12 +1919,99 @@ function buildRightSidebar() {
     THEMES.forEach(th => {
         html += '<div class="submenu" id="submenu-theme-' + th.replace(/[^a-zA-Z\u4e00-\u9fa5]/g, '') + '">';
         GENRES.forEach(g => {
-            html += '<a onclick="showFilteredByTheme(\'' + g + '\', \'' + th + '\'); setActiveSubmenu(this);">' + g + '</a>';
+            if (g === '词牌诗词') {
+                // ★ 修改1：把提示词改成了“词牌诗词”四个字
+                html += '<a onclick="if(window.innerWidth<=768){ openMobileCipaiModal(\'right\', \'' + th + '\'); }else{ toggleRightCiPaiArea(this); }" style="cursor:pointer;">词牌诗词</a>';
+                html += '<div class="right-cipai-area" style="display:none; padding: 5px 0;">';
+                html += '<div class="right-cipai-tags" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;">';
+                TOP20.forEach(cpai => {
+                    html += '<span onclick="selectRightCiPai(this, \'' + th + '\', \'' + cpai + '\')" style="padding:3px 6px; background:#f0f0f0; border-radius:4px; cursor:pointer; font-size:13px; color:#333;">' + cpai + '</span>';
+                });
+                html += '<span onclick="selectRightCiPai(this, \'' + th + '\', \'其他词牌\')" style="padding:3px 6px; background:#f0f0f0; border-radius:4px; cursor:pointer; font-size:13px; color:#333;">其他词牌</span>';
+                html += '</div>';
+                html += '</div>';
+            } else {
+                // ★ 修改2：四大诗体改用 selectRightGenre 包装函数，方便点它时关闭词牌面板
+                html += '<a onclick="selectRightGenre(this, \'' + g + '\', \'' + th + '\')">' + g + '</a>';
+            }
         });
         html += '</div>';
     });
     html += '</div>';
     sb.innerHTML = html;
+}
+
+// 1. 展开/收起词牌，并清理其他高亮
+function toggleRightCiPaiArea(el) {
+    var area = el.nextElementSibling;
+    var submenu = el.closest('.submenu');
+    
+    // 互斥：点词牌时，熄灭四大诗体的高亮
+    if (submenu) {
+        var allLinks = submenu.querySelectorAll('a');
+        allLinks.forEach(function(a) { 
+            a.classList.remove('active'); 
+            a.style.background = '';
+            a.style.color = '';
+        });
+    }
+
+    // 展开/收起
+    if (area.style.display === 'none') {
+        area.style.display = 'block';
+    } else {
+        area.style.display = 'none';
+    }
+}
+
+// 2. 点击四大诗体，关闭词牌面板，并熄灭词牌的高亮
+function selectRightGenre(el, genre, theme) {
+    window.isCipaiMode = false; // ★ 新增：只要点了四大诗体，也关闭记忆
+    var submenu = el.closest('.submenu');
+    if (submenu) {
+        // 隐藏内部的词牌面板
+        var cipaiArea = submenu.querySelector('.right-cipai-area');
+        if (cipaiArea) cipaiArea.style.display = 'none';
+        
+        // 熄灭所有词牌的高亮
+        var allSpans = submenu.querySelectorAll('span');
+        allSpans.forEach(function(span) {
+            span.style.background = '#f0f0f0';
+            span.style.color = '#333';
+        });
+    }
+    
+    showFilteredByTheme(genre, theme);
+    setActiveSubmenu(el);
+}
+
+// 3. 点击具体词牌，高亮自己，熄灭四大诗体
+function selectRightCiPai(el, theme, cipai) {
+    // 重置同级词牌颜色
+    var tagsBox = el.parentNode;
+    var allTags = tagsBox.querySelectorAll('span');
+    allTags.forEach(function(tag) {
+        tag.style.background = '#f0f0f0';
+        tag.style.color = '#333';
+    });
+    
+    // 高亮当前词牌
+    el.style.background = '#2e7d32';
+    el.style.color = '#fff';
+
+    // 互斥：熄灭四大诗体的高亮
+    var submenu = el.closest('.submenu');
+    if (submenu) {
+        var allLinks = submenu.querySelectorAll('a');
+        allLinks.forEach(function(a) {
+            a.classList.remove('active');
+            a.style.background = '';
+            a.style.color = '';
+        });
+    }
+
+    // 执行过滤
+    showFilteredByTheme(cipai, theme);
 }
 
 function setActiveSubmenu(el) {
@@ -1669,35 +2021,101 @@ function setActiveSubmenu(el) {
 }
 
 function toggleGenreThirdMenu(el, genre) {
+       window.isCipaiMode = false; // ★ 点四大诗体，马上关闭开关
+       lastSelectedCipai = ''; 
+lastSelectedCipai = ''; // ★ 新增：只要点了四大诗体，清空词牌记忆
+    // ★ 手机端专属：拦截“词牌诗词”，改为弹窗
+    if (window.innerWidth <= 768 && genre === '词牌诗词') {
+        openMobileCipaiModal('left', '');
+        return; // 终止，不再执行下面的下拉展开逻辑
+    }
+    
+    // ... 下面保持您原来电脑端的逻辑不变 ...
     clearAllActive();
+    closeAllRightSubmenus(); // ★ 互斥：点左侧，关右侧
     el.classList.add('active');
     showByGenre(genre);
-    closeAllRightSubmenus();
+    
     const linksSub = document.getElementById('linksSubmenu');
     if(linksSub) linksSub.classList.remove('open');
     const targetId = 'submenu-genre-' + genre.replace(/[^a-zA-Z\u4e00-\u9fa5]/g, '');
+    
+    // 关闭其他左侧菜单
     document.querySelectorAll('[id^="submenu-genre-"]').forEach(s => {
-        if (s.id !== targetId) s.classList.remove('open');
+        if (s.id !== targetId) {
+            s.classList.remove('open');
+            s.style.maxHeight = ''; // 清空高度
+            var expandArea = s.querySelector('.cipai-expand-area');
+            if (expandArea) expandArea.style.display = 'none'; // 收起其他词牌
+        }
     });
-    const target = document.getElementById(targetId);
-    if (target) target.classList.toggle('open');
-}
 
+    const target = document.getElementById(targetId);
+    if (target) {
+        target.classList.toggle('open');
+        
+        if (target.classList.contains('open')) {
+            // ★ 新增：每次展开左侧菜单，把里面的词牌高亮全部重置为灰色
+            var allSpans = target.querySelectorAll('span');
+            allSpans.forEach(function(span) {
+                span.style.background = '#f0f0f0';
+                span.style.color = '#333';
+            });
+            
+            if (genre === '词牌诗词') {
+                target.style.maxHeight = '800px';
+                target.style.overflowY = 'auto';
+                var expandArea = target.querySelector('.cipai-expand-area');
+                if (expandArea) expandArea.style.display = 'block';
+            }
+        } else {
+            target.style.maxHeight = ''; 
+        }
+    }
+}
 function toggleThemeThirdMenu(el, theme) {
+    window.isCipaiMode = false; // ★ 新增：只要点了普通主题，马上关闭词牌弹窗记忆
     clearAllActive();
+    closeAllLeftSubmenus(); // ★ 互斥：点右侧，关左侧
     el.classList.add('active');
     showByTheme(theme);
-    closeAllLeftSubmenus();
+    
     const linksSub = document.getElementById('linksSubmenu');
     if(linksSub) linksSub.classList.remove('open');
     const targetId = 'submenu-theme-' + theme.replace(/[^a-zA-Z\u4e00-\u9fa5]/g, '');
+    
     document.querySelectorAll('[id^="submenu-theme-"]').forEach(s => {
-        if (s.id !== targetId) s.classList.remove('open');
+        if (s.id !== targetId) {
+            s.classList.remove('open');
+            s.style.maxHeight = ''; 
+            var cipaiArea = s.querySelector('.right-cipai-area');
+            if (cipaiArea) cipaiArea.style.display = 'none'; 
+        }
     });
+    
     const target = document.getElementById(targetId);
-    if (target) target.classList.toggle('open');
+    if (target) {
+        target.classList.toggle('open');
+        
+        if (target.classList.contains('open')) {
+            // 每次展开右侧主题时，把里面的词牌状态全部重置
+            var allSpans = target.querySelectorAll('span');
+            allSpans.forEach(function(span) {
+                span.style.background = '#f0f0f0';
+                span.style.color = '#333';
+            });
+            var allLinks = target.querySelectorAll('a');
+            allLinks.forEach(function(a) {
+                a.classList.remove('active');
+            });
+            
+            target.style.maxHeight = '800px';
+            target.style.overflowY = 'auto';
+        } else {
+            target.style.maxHeight = '';
+        }
+    }
 }
-
 function buildLinksSubmenu() {
     const container = document.getElementById('linksSubmenu');
     let html = '';
@@ -1712,9 +2130,28 @@ function buildLinksSubmenu() {
 }
 
 function toggleLinks() {
-    closeAllSubmenus();
+    alert("1. 成功进入 toggleLinks 函数");
     const ls = document.getElementById('linksSubmenu');
-    if(ls) ls.classList.toggle('open');
+    if (ls) {
+        if (ls.classList.contains('open')) {
+            ls.classList.remove('open');
+            alert("2. 原本是打开的，现在移除了 open");
+        } else {
+            ls.classList.add('open');
+            alert("3. 原本是关闭的，现在加上了 open");
+            
+            // 延迟 0.5 秒检查，看看 open 有没有被其他代码偷偷删掉
+            setTimeout(function() {
+                if (ls.classList.contains('open')) {
+                    alert("4. 0.5秒后，open 还在，说明是 CSS 隐藏了它！");
+                } else {
+                    alert("4. 0.5秒后，open 被其他代码强行删除了！");
+                }
+            }, 500);
+        }
+    } else {
+        alert("找不到 linksSubmenu 元素");
+    }
 }
 
 function showQRCode(title, imgFile) {
@@ -1747,7 +2184,19 @@ function showByTheme(theme) {
 }
 
 function showFilteredByGenre(genre, theme) {
-    let f1 = genre === '词牌诗词' ? POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre)) : POEMS.filter(p => p.genre === genre);
+    let f1;
+    if (genre === '词牌诗词') {
+        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre));
+    } else if (genre === '其他词牌') {
+        // 这里改成 TOP20
+        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
+    } else if (TOP20.includes(genre)) { 
+        // 这里也改成 TOP20
+        f1 = POEMS.filter(p => p.genre.includes(genre));
+    } else {
+        f1 = POEMS.filter(p => p.genre === genre);
+    }
+    
     let f = f1.filter(p => p.themes && p.themes.includes(theme));
     render(genre + ' · ' + theme.split('与')[0], f);
     scrollToContent();
@@ -1755,11 +2204,23 @@ function showFilteredByGenre(genre, theme) {
 
 function showFilteredByTheme(genre, theme) {
     let f1 = POEMS.filter(p => p.themes && p.themes.includes(theme));
-    let f = genre === '词牌诗词' ? f1.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre)) : f1.filter(p => p.genre === genre);
+    let f;
+    
+    if (genre === '词牌诗词') {
+        f = f1.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre));
+    } else if (genre === '其他词牌') {
+        // 这里改成 TOP20
+        f = f1.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
+    } else if (TOP20.includes(genre)) {
+        // 这里也改成 TOP20
+        f = f1.filter(p => p.genre.includes(genre));
+    } else {
+        f = f1.filter(p => p.genre === genre);
+    }
+    
     render(theme.split('与')[0] + ' · ' + genre, f);
     scrollToContent();
 }
-
 // ============================================================
 // AI朗诵
 // ============================================================
@@ -2045,7 +2506,7 @@ function makeDraggable(element) {
 // ============================================================
 function render(title, poems) {
     const c = document.getElementById('content');
-    if (poems.length === 0) { c.innerHTML = '<p style="text-align:center;color:#888;margin-top:60px;">该分类下暂无诗词。</p>'; return; }
+    if (poems.length === 0) { c.innerHTML = '<p style="text-align:center;color:#888;margin-top:60px;">该分类下暂无诗词，请重新选择。</p>'; return; }
     let h = '<h3 style="margin-bottom:15px;color:#2e7d32;">' + title + '（共' + poems.length + '首）</h3>';
     poems.forEach(p => {
         const pid = p.poem_id;
@@ -4158,9 +4619,232 @@ function openManage() {
         alert("验证失败，请稍后重试。");
     });
 }
+
+// ==========================================
+// 手机端弹窗控制函数
+// ==========================================
+
+var lastModalMode = '';
+var lastModalTheme = '';
+var lastSelectedCipai = '';
+window.isCipaiMode = false; // ★ 新增：记录当前是不是词牌搜索模式
+
+// 下面紧接着就是原来那个 function openMobileCipaiModal... 
+function openMobileCipaiModal(mode, theme) {
+// 新增：清理底层菜单的高亮
+    if (typeof beforeCenterAction === 'function') beforeCenterAction();
+    
+    // 新增：记住当前进来的状态
+    lastModalMode = mode;
+    lastModalTheme = theme;
+    if (typeof closeAllLeftSubmenus === 'function') closeAllLeftSubmenus();
+    if (typeof closeAllRightSubmenus === 'function') closeAllRightSubmenus();
+    
+    var modal = document.getElementById('mobileCipaiModal');
+    modal.style.display = 'flex';
+    modal.setAttribute('data-mode', mode);
+    modal.setAttribute('data-theme', theme);
+    
+    var tagsBox = document.getElementById('mobileModalCipaiTags');
+    var html = '';
+    TOP20.forEach(cpai => {
+        html += '<span onclick="selectMobileCipai(this, \'' + cpai + '\')" style="padding:6px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer; font-size:15px; color:#333;">' + cpai + '</span>';
+    });
+    html += '<span onclick="selectMobileCipai(this, \'其他词牌\')" style="padding:6px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer; font-size:15px; color:#333;">其他词牌</span>';
+    tagsBox.innerHTML = html;
+    
+    document.getElementById('mobileModalThemesArea').style.display = 'none';
+}
+
+function selectMobileCipai(el, cipai) {
+    var allTags = document.getElementById('mobileModalCipaiTags').querySelectorAll('span');
+    allTags.forEach(t => { t.style.background = '#f0f0f0'; t.style.color = '#333'; });
+    el.style.background = '#2e7d32';
+    el.style.color = '#fff';
+    
+    var modal = document.getElementById('mobileCipaiModal');
+    var mode = modal.getAttribute('data-mode');
+    var theme = modal.getAttribute('data-theme');
+    
+        if (mode === 'right') {
+        window.isCipaiMode = true; 
+        lastSelectedCipai = cipai; 
+        modal.style.display = 'none';
+        
+        // ★ 新增：先自己算一遍数据量
+        let f1;
+        if (cipai === '其他词牌') {
+            f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
+        } else {
+            f1 = POEMS.filter(p => p.genre.includes(cipai));
+        }
+        let f = f1.filter(p => p.themes && p.themes.includes(theme));
+
+        if (f.length === 0) {
+            // 1. 显示空状态提示
+            render(cipai + ' · ' + theme.split('与')[0], []);
+            scrollToContent();
+            
+            // 2. 2秒后自动唤醒弹窗
+            setTimeout(function() {
+                var m = document.getElementById('mobileCipaiModal');
+                if (m && m.style.display === 'none') {
+                    openMobileCipaiModal(lastModalMode, lastModalTheme);
+                    var allTags = document.getElementById('mobileModalCipaiTags').querySelectorAll('span');
+                    for (var i = 0; i < allTags.length; i++) {
+                        if (allTags[i].innerText === lastSelectedCipai) {
+                            allTags[i].style.background = '#2e7d32';
+                            allTags[i].style.color = '#fff';
+                            document.getElementById('mobileModalThemesArea').style.display = 'none';
+                            break;
+                        }
+                    }
+                }
+            }, 2000);
+        } else {
+            // 3. 有数据正常显示
+            showFilteredByTheme(cipai, theme);
+        }
+    } else {
+        // 新增：记住选中的词牌
+        lastSelectedCipai = cipai; 
+        
+        var themesArea = document.getElementById('mobileModalThemesArea');
+        themesArea.style.display = 'block';
+        var themeBox = document.getElementById('mobileModalThemeTags');
+        var html = '';
+        
+        // ★ 新增：在最前面加一个“全部”按钮
+        html += '<span onclick="selectMobileTheme(\'' + cipai + '\', \'全部\')" style="padding:6px 12px; background:#e8f5e9; color:#2e7d32; border-radius:6px; cursor:pointer; font-size:15px; margin-right:8px;">全部</span>';
+        
+        THEMES.forEach(th => {
+            html += '<span onclick="selectMobileTheme(\'' + cipai + '\', \'' + th + '\')" style="padding:6px 12px; background:#e3f2fd; color:#1565c0; border-radius:6px; cursor:pointer; font-size:15px;">' + th.split('与')[0] + '</span>';
+        });
+        themeBox.innerHTML = html;
+    }
+}
+
+function selectMobileTheme(cipai, theme) {
+    window.isCipaiMode = true; // ★ 只要是通过弹窗查的，就开启开关
+    document.getElementById('mobileCipaiModal').style.display = 'none';
+    document.getElementById('mobileCipaiModal').style.display = 'none';
+    
+    // 1. 先手动过滤一次数据，看看有没有结果
+    let f1;
+    if (cipai === '其他词牌') {
+        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
+    } else {
+        f1 = POEMS.filter(p => p.genre.includes(cipai));
+    }
+    let f = (theme === '全部') ? f1 : f1.filter(p => p.themes && p.themes.includes(theme));
+
+    // 2. 如果是空的，触发自动弹回机制
+    if (f.length === 0) {
+        render(cipai + ' · ' + (theme === '全部' ? '全部' : theme.split('与')[0]), []);
+        scrollToContent();
+        
+        // 停留 2.5 秒后自动弹回
+        setTimeout(function() {
+            var modal = document.getElementById('mobileCipaiModal');
+            if (modal && modal.style.display === 'none') {
+                openMobileCipaiModal(lastModalMode, lastModalTheme);
+                // 恢复刚才选中的词牌高亮
+                var allTags = document.getElementById('mobileModalCipaiTags').querySelectorAll('span');
+                allTags.forEach(t => {
+                    if (t.innerText === lastSelectedCipai) t.click();
+                });
+            }
+        }, 2000);
+        return; // 结束执行
+    }
+
+    // 3. 如果有数据，正常展示
+    if (theme === '全部') {
+        render(cipai + ' · 全部', f1);
+        scrollToContent();
+    } else {
+        showFilteredByGenre(cipai, theme);
+    }
+}
+// ==========================================
+// ★ 终极兜底：监听中间功能区所有按钮的点击，强制清理左右侧 ★
+// ==========================================
+document.addEventListener('DOMContentLoaded', function() {
+    var centerBox = document.getElementById('centerButtons');
+    if (centerBox) {
+        centerBox.addEventListener('click', function(e) {
+            var btn = e.target.closest('button');
+            if (btn) {
+                // ★ 也就是这一句：如果是相关链接，放行。
+                if (btn.closest('.links-wrapper')) {
+                    return; 
+                }
+                
+                // 其他按钮照旧：清理左右菜单 + 重置手机状态
+                window.isCipaiMode = false;
+                if (typeof beforeCenterAction === 'function') {
+                    beforeCenterAction();
+                }
+            }
+        });
+    }
+});
+// ★ 公共函数：唤醒弹窗并恢复状态
+function reopenMobileModal() {
+    var modal = document.getElementById('mobileCipaiModal');
+    // ★ 新增：window.isCipaiMode === true 才允许弹窗
+    if (modal && modal.style.display === 'none' && lastSelectedCipai !== '' && window.isCipaiMode === true) {
+        openMobileCipaiModal(lastModalMode, lastModalTheme);
+        var allTags = document.getElementById('mobileModalCipaiTags').querySelectorAll('span');
+        
+        // ★ 修改点：使用 for 循环替代 forEach，并加上左右侧判断
+        for (var i = 0; i < allTags.length; i++) {
+            if (allTags[i].innerText === lastSelectedCipai) {
+                if (lastModalMode === 'right') {
+                    // 右侧模式：只上色高亮，不点击，不展开主题，防止弹窗闪退
+                    allTags[i].style.background = '#2e7d32';
+                    allTags[i].style.color = '#fff';
+                    document.getElementById('mobileModalThemesArea').style.display = 'none';
+                } else {
+                    // 左侧模式：模拟点击，触发高亮并展开十大主题
+                    allTags[i].click(); 
+                }
+                break; // 找到了就直接跳出循环
+            }
+        }
+    }
+}
+
+// 1. 绑定右下角按钮
+var backBtn = document.getElementById('backToTop');
+if (backBtn) {
+    backBtn.addEventListener('click', reopenMobileModal);
+}
+
+// 3. 绑定双击手势
+document.addEventListener('dblclick', function() {
+    if (window.innerWidth <= 768) {
+        reopenMobileModal();
+    }
+});
+
+// 新定义的安全切换函数
+function safeToggleLinks() {
+    const ls = document.getElementById('linksSubmenu');
+    if (ls) {
+        if (ls.classList.contains('open')) {
+            ls.classList.remove('open');
+        } else {
+            ls.classList.add('open');
+            // 顺手关掉左右侧
+            if (typeof closeAllLeftSubmenus === 'function') closeAllLeftSubmenus();
+            if (typeof closeAllRightSubmenus === 'function') closeAllRightSubmenus();
+        }
+    }
+}
+
 window.onload = init;
 </script>
-
 <!-- 访客统计 -->
 <script>
 (function() {
@@ -4292,6 +4976,43 @@ window.addEventListener('load', function() {
   }
 })();
 </script>
+
+<!-- 词牌选择悬浮窗 -->
+<div id="cipaiModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:12px; padding:25px; width:90%; max-width:450px; box-shadow:0 10px 30px rgba(0,0,0,0.2); position:relative;">
+        <!-- 关闭按钮 -->
+        <span onclick="document.getElementById('cipaiModal').style.display='none'" style="position:absolute; top:10px; right:15px; font-size:24px; color:#999; cursor:pointer;">&times;</span>
+        
+        <h3 style="margin-top:0; color:#2e7d32; border-bottom:2px solid #eee; padding-bottom:10px;">请选择词牌</h3>
+        
+        <!-- 词牌按钮区 -->
+        <div id="cipaiTags" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;"></div>
+        
+        <!-- 主题区域（默认隐藏） -->
+        <div id="cipaiThemes" style="display:none; border-top:1px dashed #ccc; padding-top:15px;">
+            <h4 style="margin:0 0 10px 0; color:#555;">请选择内容分类：</h4>
+            <div id="cipaiThemeTags" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 手机端专属词牌选择弹窗 -->
+<div id="mobileCipaiModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:99999; align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:12px; padding:20px; width:90%; max-width:400px; box-shadow:0 10px 30px rgba(0,0,0,0.2); position:relative; max-height: 85vh; overflow-y: auto;">
+        <span onclick="document.getElementById('mobileCipaiModal').style.display='none'" style="position:absolute; top:10px; right:15px; font-size:24px; color:#999; cursor:pointer;">&times;</span>
+        
+        <h3 style="margin-top:0; color:#2e7d32; border-bottom:2px solid #eee; padding-bottom:10px;">请选择词牌</h3>
+        
+        <!-- 词牌区 -->
+        <div id="mobileModalCipaiTags" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:15px;"></div>
+        
+        <!-- 主题区（仅左侧使用） -->
+        <div id="mobileModalThemesArea" style="display:none; border-top:1px dashed #ccc; padding-top:15px;">
+            <h4 style="margin:0 0 10px 0; color:#555;">请选择内容分类：</h4>
+            <div id="mobileModalThemeTags" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+    </div>
+</div>
 
 </body>
 </html>

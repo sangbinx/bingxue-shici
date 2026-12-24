@@ -33,6 +33,7 @@ THEMES = [
 ]
 
 FRIENDLY_LINKS = [
+    {'name': '🎓 学习中心', 'url': 'https://study.bingxue2026.com/'},
     {'name': '搜韵', 'url': 'https://sou-yun.cn/'},
     {'name': '诗词吾爱', 'url': 'https://www.52shici.com/'},
     {'name': '古诗词网', 'url': 'https://www.gushiwen.cn/'},
@@ -2491,7 +2492,9 @@ function recitePoem(poemId) {{
     }}
 
     const poemUrl = R2_BASE + '/recite/' + poemId + '_poem.mp3';
-    reciteAudio = new Audio(poemUrl);
+    const poemUserUrl = R2_BASE + '/recite_user/' + poemId + '_poem.mp3';
+    let reciteTriedUser = false;
+    reciteAudio = new Audio(poemUserUrl);
 
     reciteAudio.ontimeupdate = function() {{
         if (reciteAudio && reciteAudio.duration) {{
@@ -2565,6 +2568,14 @@ function recitePoem(poemId) {{
     }};
 
     reciteAudio.onerror = function() {{
+        if (this !== reciteAudio) return;
+        if (!reciteTriedUser) {{
+            reciteTriedUser = true;
+            document.getElementById('reciteStatus').textContent = '⏳ 加载正文音频...';
+            this.src = poemUrl;
+            this.load();
+            return;
+        }}
         document.getElementById('reciteStatus').textContent = '❌ 正文音频加载失败';
         document.getElementById('recitePlayBtn').textContent = '▶ 播放';
         const analysisUrl = R2_BASE + '/recite/' + poemId + '_analysis.txt';
@@ -4300,6 +4311,7 @@ function xianlaiPlayTrack(index) {{
 
     xianlaiIndex = index;
     var poemUrl = R2_BASE + '/recite/' + poem.poem_id + '_poem.mp3';
+    var poemUserUrl = R2_BASE + '/recite_user/' + poem.poem_id + '_poem.mp3';
     var analysisUrl = R2_BASE + '/recite/' + poem.poem_id + '_analysis.mp3';
 
     
@@ -4341,7 +4353,8 @@ function xianlaiPlayTrack(index) {{
     }}
 
     // 播放正文音频
-    var audioPoem = new Audio(poemUrl);
+    var audioPoem = new Audio(poemUserUrl);
+    var xianlaiTriedUser = false;
     audioPoem.ontimeupdate = function() {{
         if (audioPoem && audioPoem.duration) {{
             document.getElementById('xianlaiCurrentProgress').textContent =
@@ -4380,6 +4393,12 @@ function xianlaiPlayTrack(index) {{
     }};
     audioPoem.onerror = function() {{
         if (!xianlaiIsPlaying) return;
+        if (!xianlaiTriedUser) {{
+            xianlaiTriedUser = true;
+            audioPoem.src = poemUrl;
+            audioPoem.load();
+            return;
+        }}
         // 正文加载失败，尝试直接播放解析
         var audioAnalysis = new Audio(analysisUrl);
         audioAnalysis.ontimeupdate = function() {{

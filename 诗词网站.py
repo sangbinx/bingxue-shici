@@ -1135,6 +1135,8 @@ body {{ font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f
     <option value="定风波">定风波</option>
     <option value="其他">其他（除前20种之外的所有词牌）</option>
 </select>
+<input type="text" id="searchGenreCiPaiInput" class="ci-pai-input" placeholder="或输入词牌名" style="display:none; width:150px;">
+<datalist id="searchCiPaiDatalist"></datalist>
 </div>
 <div class="search-row"><div class="hint">时间范围（月 日）</div><input type="text" id="searchStart" class="short" placeholder="起始 如 03 15"><span class="between">至</span><input type="text" id="searchEnd" class="short" placeholder="截止 如 05 20"></div>
 <div class="search-row"><div class="hint">关键词（多个用空格隔开）</div><input type="text" id="searchKeywords" placeholder="如：人间 山川"></div>
@@ -1358,7 +1360,8 @@ body {{ font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f
                     <option value="七律">七律</option>
                     <option value="其他词牌">其他词牌</option>
                 </select>
-                <input type="text" id="xianlaiTripleCiPai" class="ci-pai-input" placeholder="词牌名" style="display:none; width:100px;">
+                <input type="text" id="xianlaiTripleCiPai" list="xianlaiCiPaiList" class="ci-pai-input" placeholder="词牌名" style="display:none; width:100px;">
+<datalist id="xianlaiCiPaiList"></datalist>
                 <input type="text" id="xianlaiTripleStart" placeholder="起始 03 15" class="short">
                 <span style="color:#888;">至</span>
                 <input type="text" id="xianlaiTripleEnd" placeholder="截止 05 20" class="short">
@@ -1418,14 +1421,184 @@ const EDIT_PASSWORD = "bingxue2026";
 const editedPoems = {{}};
 
 // ★ 新增：统一取显示数据（优先用编辑后的，无编辑则用原始）
+
+var STANDARD_POEM_GENRES = ['五绝', '五律', '七绝', '七律'];
+var POEM_THEME_KEYWORDS = [["家国情怀与时代歌咏",["国庆","七一","八一","党","国","军","抗疫","疫情","白衣","英雄","烈士","主席","总理","神舟","航母","航天","奥运","夺冠","武汉","新冠","钟南山","北斗","戍边","将士","子弟兵","阅兵","两会","脱贫","小康"]],["山水田园与闲居雅趣",["山","水","江","河","湖","海","银滩","乳山","田园","农家","庭","窗","闲","幽","居","钓","茶","酒","晨练","散步","菜园","垂钓"]],["亲情友情与人间至爱",["父","母","娘","亲","孙","孙女","妻","友","朋","同窗","悼","哭","别","聚","团圆","老伴","孙娃","若煊","生日","祝","贺","思念","怀","寄"]],["四时风光与节气流转",["立春","雨水","惊蛰","春分","清明","谷雨","立夏","小满","芒种","夏至","小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至","小寒","大寒","端午","中秋","重阳","除夕","元宵","腊八","小年","元旦","七夕"]],["羁旅思乡与行吟纪游",["游","行","旅","归","乡","思","忆","梦","寄","望","别","新疆","天山","青岛","威海","京城","故里","石门","唐山","古冶","廉州","旅途","途中","路上","出游","游记","动车","飞行"]],["感怀人生与自省述志",["人生","岁","老","病","伤","悲","愁","苦","乐","喜","欢","笑","叹","悟","感","怀","抒怀","遣怀","感怀","偶感","偶成","自嘲","无题","闲吟","随笔","遣兴","述怀","寄怀"]],["咏物寄意与比兴抒怀",["咏","赞","颂","松","竹","菊","牡丹","石榴","银杏","芦花","柳","蝉","雁","鹰","燕","月季","海棠","兰","桃","杏","荷","莲","桂"]],["怀古咏史与读文有感",["怀古","咏史","读感","叹","忆","记","祠","庙","故居","草堂","井冈山","延安","长征","屈原","李白","杜甫","苏轼","诸葛","曹操","岳飞"]],["节日庆典与民俗风情",["春节","过年","除夕","元旦","元宵","清明","端午","中秋","重阳","腊八","小年","生日","寿辰","婚","满月","百岁","周岁","钻婚","庆典","开市","庙会","灯会"]],["唱和应酬与赠友之作",["和","步韵","次韵","赠","答","酬","寄","呈","贺","祝","题","赠友","寄友","贺友","和诗"]]];
+
+function stripPoemInvisible(s) {{
+    return String(s == null ? '' : s).replace(/[\\u200b-\\u200f\\u202a-\\u202e\\u2060\\ufeff]/g, '');
+}}
+function normalizePoemDate(s) {{
+    var t = stripPoemInvisible(s).trim();
+    var m = t.match(/^(\\d{{4}})[.\\-\\/](\\d{{1,2}})[.\\-\\/](\\d{{1,2}})$/);
+    if (!m) return t;
+    var mm = String(parseInt(m[2], 10));
+    var dd = String(parseInt(m[3], 10));
+    if (mm.length < 2) mm = '0' + mm;
+    if (dd.length < 2) dd = '0' + dd;
+    return m[1] + '.' + mm + '.' + dd;
+}}
+function classifyPoemThemesJs(text) {{
+    var matched = [];
+    for (var i = 0; i < POEM_THEME_KEYWORDS.length; i++) {{
+        var theme = POEM_THEME_KEYWORDS[i][0], kws = POEM_THEME_KEYWORDS[i][1];
+        for (var j = 0; j < kws.length; j++) {{
+            if (text.indexOf(kws[j]) !== -1) {{ matched.push(theme); break; }}
+        }}
+    }}
+    if (!matched.length) matched.push('感怀人生与自省述志');
+    return matched;
+}}
+function effectiveGenreOfTitle(title, fallback) {{
+    var t = stripPoemInvisible(title).trim();
+    var head = t.indexOf('·') !== -1 ? t.split('·')[0].trim() : t;
+    return head || fallback || '';
+}}
 function getDisplayPoem(p) {{
+    if (!p) return {{ title: '', date: '', body: '' }};
     var ed = editedPoems[p.poem_id];
+    var title = (ed && ed.title) ? ed.title : (p.title || '');
+    var date = (ed && ed.date) ? ed.date : (p.date || '');
+    var body = (ed && ed.body) ? ed.body : (p.body || '');
     return {{
-        title: (ed && ed.title) ? ed.title : p.title,
-        date:  (ed && ed.date)  ? ed.date  : p.date,
-        body:  (ed && ed.body)  ? ed.body  : (p.body || '')
+        title: stripPoemInvisible(title),
+        date: normalizePoemDate(date),
+        body: stripPoemInvisible(body).replace(/\\r\\n?/g, '\\n')
     }};
 }}
+function effectivePoem(p) {{
+    var d = getDisplayPoem(p);
+    var ed = editedPoems[p.poem_id];
+    var out = {{}};
+    for (var k in p) {{
+        if (Object.prototype.hasOwnProperty.call(p, k)) out[k] = p[k];
+    }}
+    out.title = d.title;
+    out.date = d.date;
+    out.body = d.body;
+    out.genre = effectiveGenreOfTitle(d.title, p.genre);
+    if (ed && (ed.title || ed.date || ed.body)) {{
+        out.themes = classifyPoemThemesJs(d.title + ' ' + d.body);
+    }} else if (!out.themes) {{
+        out.themes = [];
+    }}
+    return out;
+}}
+function effectivePoems() {{
+    return POEMS.map(effectivePoem);
+}}
+function filterCipaiMatches(p, cipai) {{
+    if (cipai === '其他词牌' || cipai === '其他') {{
+        return STANDARD_POEM_GENRES.indexOf(p.genre) === -1 && !TOP20.some(function(c) {{ return (p.genre || '').indexOf(c) !== -1; }});
+    }}
+    if (STANDARD_POEM_GENRES.indexOf(cipai) !== -1) return p.genre === cipai;
+    return (p.genre || '').indexOf(cipai) !== -1;
+}}
+function filterEffectiveCipai(cipai) {{
+    var list = effectivePoems();
+    if (cipai === '其他词牌' || cipai === '其他') {{
+        return list.filter(function(p) {{ return STANDARD_POEM_GENRES.indexOf(p.genre) === -1 && !TOP20.some(function(c) {{ return (p.genre || '').indexOf(c) !== -1; }}); }});
+    }}
+    if (STANDARD_POEM_GENRES.indexOf(cipai) !== -1) {{
+        return list.filter(function(p) {{ return p.genre === cipai; }});
+    }}
+    return list.filter(function(p) {{ return (p.genre || '').indexOf(cipai) !== -1; }});
+}}
+function filterEffectiveCipaiTheme(cipai, theme) {{
+    return filterEffectiveCipai(cipai).filter(function(p) {{ return p.themes && p.themes.indexOf(theme) !== -1; }});
+}}
+function refreshSearchCiPaiOptions() {{
+    var sel = document.getElementById('searchGenreCiPai');
+    if (!sel) return;
+    var prev = sel.value;
+    var old = sel.querySelectorAll('option[data-cloud="1"]');
+    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+    var existing = {{}};
+    for (var j = 0; j < sel.options.length; j++) existing[sel.options[j].value] = true;
+    var extras = [];
+    var list = effectivePoems();
+    for (var k = 0; k < list.length; k++) {{
+        var g = list[k].genre || '';
+        if (!g || STANDARD_POEM_GENRES.indexOf(g) !== -1) continue;
+        if (existing[g] || extras.indexOf(g) !== -1) continue;
+        if (TOP20.some(function(c) {{ return g.indexOf(c) !== -1; }})) continue;
+        extras.push(g);
+    }}
+    extras.sort(function(a, b) {{ return a.localeCompare(b, 'zh'); }});
+    var otherOpt = null;
+    for (var m = 0; m < sel.options.length; m++) if (sel.options[m].value === '其他') {{ otherOpt = sel.options[m]; break; }}
+    for (var n = 0; n < extras.length; n++) {{
+        var o = document.createElement('option');
+        o.value = extras[n];
+        o.textContent = extras[n];
+        o.setAttribute('data-cloud', '1');
+        if (otherOpt) sel.insertBefore(o, otherOpt); else sel.appendChild(o);
+    }}
+    var found = false;
+    for (var q = 0; q < sel.options.length; q++) if (sel.options[q].value === prev) {{ found = true; break; }}
+    sel.value = found ? prev : '';
+    var names = TOP20.concat(extras);
+    ['searchCiPaiDatalist', 'xianlaiCiPaiList'].forEach(function(id) {{
+        var dl = document.getElementById(id);
+        if (!dl) return;
+        dl.innerHTML = '';
+        for (var z = 0; z < names.length; z++) {{
+            var op = document.createElement('option');
+            op.value = names[z];
+            dl.appendChild(op);
+        }}
+    }});
+}}
+function getTripleSearchGenre() {{
+    var select = document.getElementById('searchGenreSelect');
+    var ciPaiSelect = document.getElementById('searchGenreCiPai');
+    var ciPaiInput = document.getElementById('searchGenreCiPaiInput');
+    var gStr = '';
+    if (select && select.value === '其他词牌') {{
+        var manual = ciPaiInput ? ciPaiInput.value.trim() : '';
+        gStr = manual || (ciPaiSelect ? ciPaiSelect.value : '');
+        if (!gStr) gStr = '其他词牌';
+    }} else if (select && select.value) {{
+        gStr = select.value;
+    }}
+    return gStr;
+}}
+function filterPoemsTriple(gStr, sStr, eStr, kStr) {{
+    var r = effectivePoems();
+    if (gStr) {{
+        if (gStr === '其他词牌') {{
+            r = r.filter(function(p) {{ return STANDARD_POEM_GENRES.indexOf(p.genre) === -1; }});
+        }} else if (gStr === '其他') {{
+            r = r.filter(function(p) {{
+                return STANDARD_POEM_GENRES.indexOf(p.genre) === -1 && !TOP20.some(function(c) {{ return (p.genre || '').indexOf(c) !== -1; }});
+            }});
+        }} else if (STANDARD_POEM_GENRES.indexOf(gStr) !== -1) {{
+            r = r.filter(function(p) {{ return p.genre === gStr; }});
+        }} else {{
+            r = r.filter(function(p) {{ return (p.genre || '').indexOf(gStr) !== -1; }});
+        }}
+    }}
+    var sm = null, em = null;
+    if (sStr) {{ var ps = sStr.split(/\\s+/); if (ps.length === 2) sm = [parseInt(ps[0], 10), parseInt(ps[1], 10)]; }}
+    if (eStr) {{ var pe = eStr.split(/\\s+/); if (pe.length === 2) em = [parseInt(pe[0], 10), parseInt(pe[1], 10)]; }}
+    if (sm || em) {{
+        r = r.filter(function(p) {{
+            if (!p.date) return false;
+            var pts = String(p.date).split('.');
+            if (pts.length < 3) return false;
+            var m = parseInt(pts[1], 10), d = parseInt(pts[2], 10);
+            if (sm && (m < sm[0] || (m === sm[0] && d < sm[1]))) return false;
+            if (em && (m > em[0] || (m === em[0] && d > em[1]))) return false;
+            return true;
+        }});
+    }}
+    if (kStr) {{
+        var ks = kStr.split(/\\s+/);
+        r = r.filter(function(p) {{ return ks.some(function(k) {{ return (p.title + ' ' + p.body).indexOf(k) !== -1; }}); }});
+    }}
+    return r;
+}}
+
 
 // ============================================================
 // 工具函数
@@ -2101,41 +2274,22 @@ function buildLeftSidebar() {{
 
 // 2. 点击具体词牌（高亮、显示主题，同时展示该词牌下所有诗词）
 function selectCiPaiInline(el, cipai) {{
-    // === 原有功能：高亮与显示主题 ===
-    // 重置所有词牌颜色
     var tagsBox = el.parentNode;
     var allTags = tagsBox.querySelectorAll('span');
     allTags.forEach(function(tag) {{
         tag.style.background = '#f0f0f0';
         tag.style.color = '#333';
     }});
-    
-    // 高亮当前选中的词牌
     el.style.background = '#2e7d32';
     el.style.color = '#fff';
-    
-    // 显示下方的主题区域
     var themesArea = document.getElementById('themes-area-inline');
     themesArea.style.display = 'block';
-    
-    // 渲染主题按钮
     var html = '';
     THEMES.forEach(function(th) {{
         html += '<a onclick="showFilteredByGenre(\\'' + cipai + '\\', \\'' + th + '\\'); setActiveSubmenu(this);" style="display:inline-block; padding:4px 8px; margin:3px; background:#fff; border:1px solid #ccc; border-radius:12px; font-size:13px; color:#333; text-decoration:none;">' + th.split('与')[0].slice(0,2) + '</a>';
     }});
     themesArea.innerHTML = html;
-
-    // === ★ 新增功能：立刻在展示区显示该词牌的所有诗词 ★ ===
-    let f1;
-    if (cipai === '其他词牌') {{
-        // 如果点的是“其他词牌”
-        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
-    }} else {{
-        // 如果点的是具体的20个词牌之一（用 includes 防止副标题漏搜）
-        f1 = POEMS.filter(p => p.genre.includes(cipai));
-    }}
-    
-    // 调用您原本的渲染函数，并在标题处带上“全部”字样
+    let f1 = filterEffectiveCipai(cipai);
     render(cipai + ' · 全部', f1);
     scrollToContent();
 }}
@@ -2405,52 +2559,46 @@ function getPoemById(id) {{
 }}
 
 function showByGenre(genre) {{
-    let f = genre === '词牌诗词' ? POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre)) : POEMS.filter(p => p.genre === genre);
+    var list = effectivePoems();
+    let f = genre === '词牌诗词'
+        ? list.filter(p => STANDARD_POEM_GENRES.indexOf(p.genre) === -1)
+        : list.filter(p => p.genre === genre);
     render(genre + ' · 全部', f);
     scrollToContent();
 }}
 
 function showByTheme(theme) {{
-    let f = POEMS.filter(p => p.themes && p.themes.includes(theme));
+    let f = effectivePoems().filter(p => p.themes && p.themes.includes(theme));
     render(theme, f);
     scrollToContent();
 }}
 
 function showFilteredByGenre(genre, theme) {{
+    var list = effectivePoems();
     let f1;
     if (genre === '词牌诗词') {{
-        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre));
-    }} else if (genre === '其他词牌') {{
-        // 这里改成 TOP20
-        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
-    }} else if (TOP20.includes(genre)) {{ 
-        // 这里也改成 TOP20
-        f1 = POEMS.filter(p => p.genre.includes(genre));
+        f1 = list.filter(p => STANDARD_POEM_GENRES.indexOf(p.genre) === -1);
     }} else {{
-        f1 = POEMS.filter(p => p.genre === genre);
+        f1 = list.filter(p => filterCipaiMatches(p, genre));
     }}
-    
     let f = f1.filter(p => p.themes && p.themes.includes(theme));
     render(genre + ' · ' + theme.split('与')[0], f);
     scrollToContent();
 }}
 
 function showFilteredByTheme(genre, theme) {{
-    let f1 = POEMS.filter(p => p.themes && p.themes.includes(theme));
+    var list = effectivePoems();
+    let f1 = list.filter(p => p.themes && p.themes.includes(theme));
     let f;
-    
     if (genre === '词牌诗词') {{
-        f = f1.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre));
-    }} else if (genre === '其他词牌') {{
-        // 这里改成 TOP20
-        f = f1.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
-    }} else if (TOP20.includes(genre)) {{
-        // 这里也改成 TOP20
-        f = f1.filter(p => p.genre.includes(genre));
+        f = f1.filter(p => STANDARD_POEM_GENRES.indexOf(p.genre) === -1);
+    }} else if (genre === '其他词牌' || genre === '其他') {{
+        f = f1.filter(p => STANDARD_POEM_GENRES.indexOf(p.genre) === -1 && !TOP20.some(c => (p.genre || '').indexOf(c) !== -1));
+    }} else if (TOP20.indexOf(genre) !== -1) {{
+        f = f1.filter(p => (p.genre || '').indexOf(genre) !== -1);
     }} else {{
         f = f1.filter(p => p.genre === genre);
     }}
-    
     render(theme.split('与')[0] + ' · ' + genre, f);
     scrollToContent();
 }}
@@ -2862,7 +3010,7 @@ function showTodayPoems() {{
     const day = String(today.getDate()).padStart(2, '0');
     const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
     const weekDay = weekDays[today.getDay()];
-    const matched = POEMS.filter(p => {{ if (!p.date) return false; const parts = p.date.split('.'); return parts[1] === month && parts[2] === day; }});
+    const matched = effectivePoems().filter(p => {{ if (!p.date) return false; const parts = String(p.date).split('.'); return parts[1] === month && parts[2] === day; }});
     const c = document.getElementById('content');
     if (matched.length === 0) {{ c.innerHTML = '<p style="text-align:center;color:#888;margin-top:60px;">今日暂无历史诗词。</p>'; return; }}
     let h = '<div class="history-intro"><p>' + today.getFullYear() + '年' + month + '月' + day + '日 ' + weekDay + ' · 请欣赏</p></div>';
@@ -2920,9 +3068,9 @@ function showJinRiHeJi() {{
     var today = new Date();
     var month = String(today.getMonth() + 1).padStart(2, '0');
     var day = String(today.getDate()).padStart(2, '0');
-    var matched = POEMS.filter(function(p) {{
+    var matched = effectivePoems().filter(function(p) {{
         if (!p.date) return false;
-        var parts = p.date.split('.');
+        var parts = String(p.date).split('.');
         return parts[1] === month && parts[2] === day;
     }});
 
@@ -3008,77 +3156,23 @@ function openJianSuoLiuCun() {{
     select.value = '';
     document.getElementById('searchGenreCiPai').style.display = 'none';
     document.getElementById('searchGenreCiPai').value = '';
+    var ciInput = document.getElementById('searchGenreCiPaiInput');
+    if (ciInput) {{ ciInput.style.display = 'none'; ciInput.value = ''; }}
     document.getElementById('searchStart').value = '';
     document.getElementById('searchEnd').value = '';
     document.getElementById('searchKeywords').value = '';
-    // 隐藏普通“开始检索”按钮，显示“检索留存”按钮
+    refreshSearchCiPaiOptions();
     document.getElementById('searchBtnNormal').style.display = 'none';
     document.getElementById('searchBtnLiuCun').style.display = 'inline-block';
 }}
 
 // ★★★ 检索留存：执行检索并以合辑形式展示 ★★★
 function doSearchLiuCun() {{
-    const select = document.getElementById('searchGenreSelect');
-    const ciPaiSelect = document.getElementById('searchGenreCiPai');
-    let gStr = '';
-    if (select.value === '其他词牌') {{
-        gStr = ciPaiSelect.value;
-        if (!gStr) {{
-            gStr = '其他词牌';
-        }}
-    }} else if (select.value) {{
-        gStr = select.value;
-    }}
+    const gStr = getTripleSearchGenre();
     const sStr = document.getElementById('searchStart').value.trim();
     const eStr = document.getElementById('searchEnd').value.trim();
     const kStr = document.getElementById('searchKeywords').value.trim();
-    let r = POEMS;
-
-    // 体裁匹配（与 doSearch 完全相同）
-    if (gStr) {{
-        if (gStr === '其他词牌') {{
-            var standard = ['五绝', '五律', '七绝', '七律'];
-            r = r.filter(function(p) {{
-                return !standard.includes(p.genre);
-            }});
-        }} else if (gStr === '其他') {{
-            var excludeList = [
-                '五绝', '五律', '七绝', '七律',
-                '踏莎行', '鹧鸪天', '浣溪沙', '临江仙', '蝶恋花',
-                '清平乐', '西江月', '菩萨蛮', '虞美人', '南乡子',
-                '长相思', '卜算子', '采桑子', '减字木兰花', '沁园春',
-                '水调歌头', '念奴娇', '满江红', '苏幕遮', '定风波'
-            ];
-            r = r.filter(function(p) {{
-                var genre = p.genre || '';
-                for (var j = 0; j < excludeList.length; j++) {{
-                    if (genre.indexOf(excludeList[j]) !== -1) {{
-                        return false;
-                    }}
-                }}
-                return true;
-            }});
-        }} else {{
-            if (gStr === '七绝' || gStr === '五绝' || gStr === '七律' || gStr === '五律') {{
-                r = r.filter(function(p) {{
-                    return p.genre === gStr;
-                }});
-            }} else {{
-                r = r.filter(function(p) {{
-                    return p.genre.indexOf(gStr) !== -1;
-                }});
-            }}
-        }}
-    }}
-
-    // 日期范围（与 doSearch 完全相同）
-    let sm = null, em = null;
-    if (sStr) {{ const ps = sStr.split(/\\s+/); if (ps.length === 2) sm = [parseInt(ps[0]), parseInt(ps[1])]; }}
-    if (eStr) {{ const pe = eStr.split(/\\s+/); if (pe.length === 2) em = [parseInt(pe[0]), parseInt(pe[1])]; }}
-    if (sm || em) {{ r = r.filter(p => {{ if (!p.date) return false; const pts = p.date.split('.'); const m = parseInt(pts[1]), d = parseInt(pts[2]); if (sm && (m < sm[0] || (m === sm[0] && d < sm[1]))) return false; if (em && (m > em[0] || (m === em[0] && d > em[1]))) return false; return true; }}); }}
-
-    // 关键词（与 doSearch 完全相同）
-    if (kStr) {{ const ks = kStr.split(/\\s+/); r = r.filter(p => ks.some(k => (p.title + ' ' + p.body).includes(k))); }}
+    let r = filterPoemsTriple(gStr, sStr, eStr, kStr);
 
     closeSearch();
 
@@ -3781,19 +3875,19 @@ function closeReport() {{
 // ============================================================
 function toggleCiPaiInput(select) {{
     var ciPaiSelect = document.getElementById('searchGenreCiPai');
+    var ciPaiInput = document.getElementById('searchGenreCiPaiInput');
     if (select.value === '其他词牌') {{
-        ciPaiSelect.style.display = 'inline-block';
-        ciPaiSelect.focus();
-        // 自动展开下拉（可选，但能提升体验）
-        setTimeout(function() {{
-            ciPaiSelect.size = 5;
-        }}, 100);
-        setTimeout(function() {{
-            ciPaiSelect.size = 1;
-        }}, 3000);
+        refreshSearchCiPaiOptions();
+        if (ciPaiSelect) {{
+            ciPaiSelect.style.display = 'inline-block';
+            ciPaiSelect.focus();
+            setTimeout(function() {{ ciPaiSelect.size = 5; }}, 100);
+            setTimeout(function() {{ ciPaiSelect.size = 1; }}, 3000);
+        }}
+        if (ciPaiInput) ciPaiInput.style.display = 'inline-block';
     }} else {{
-        ciPaiSelect.style.display = 'none';
-        ciPaiSelect.value = '';
+        if (ciPaiSelect) {{ ciPaiSelect.style.display = 'none'; ciPaiSelect.value = ''; }}
+        if (ciPaiInput) {{ ciPaiInput.style.display = 'none'; ciPaiInput.value = ''; }}
     }}
 }}
 
@@ -3804,10 +3898,12 @@ function openSearch() {{
     select.value = '';
     document.getElementById('searchGenreCiPai').style.display = 'none';
     document.getElementById('searchGenreCiPai').value = '';
+    var ciInput = document.getElementById('searchGenreCiPaiInput');
+    if (ciInput) {{ ciInput.style.display = 'none'; ciInput.value = ''; }}
     document.getElementById('searchStart').value = '';
     document.getElementById('searchEnd').value = '';
     document.getElementById('searchKeywords').value = '';
-    // 显示普通“开始检索”按钮，隐藏“检索留存”按钮
+    refreshSearchCiPaiOptions();
     document.getElementById('searchBtnNormal').style.display = 'inline-block';
     document.getElementById('searchBtnLiuCun').style.display = 'none';
 }}
@@ -3817,77 +3913,13 @@ function closeSearch() {{
 }}
 
 function doSearch() {{
-    const select = document.getElementById('searchGenreSelect');
-    const ciPaiSelect = document.getElementById('searchGenreCiPai');
-    let gStr = '';
-    if (select.value === '其他词牌') {{
-        gStr = ciPaiSelect.value;
-        if (!gStr) {{
-            gStr = '其他词牌';
-        }}
-    }} else if (select.value) {{
-        gStr = select.value;
-    }}
+    const gStr = getTripleSearchGenre();
     const sStr = document.getElementById('searchStart').value.trim();
     const eStr = document.getElementById('searchEnd').value.trim();
     const kStr = document.getElementById('searchKeywords').value.trim();
-    let r = POEMS;
+    let r = filterPoemsTriple(gStr, sStr, eStr, kStr);
 
-    // 体裁匹配
-    if (gStr) {{
-        if (gStr === '其他词牌') {{
-            // 一级菜单选了“其他词牌”，但二级菜单没选具体词牌
-            // 先排除四种标准诗体，保留所有词牌（1137首）
-            var standard = ['五绝', '五律', '七绝', '七律'];
-            r = r.filter(function(p) {{
-                return !standard.includes(p.genre);
-            }});
-            
-        }} else if (gStr === '其他') {{
-            // ★ 二级菜单选了“其他”
-            // 从全部诗词中排除 4 种标准诗体 + 20 种词牌
-            var excludeList = [
-                '五绝', '五律', '七绝', '七律',
-                '踏莎行', '鹧鸪天', '浣溪沙', '临江仙', '蝶恋花',
-                '清平乐', '西江月', '菩萨蛮', '虞美人', '南乡子',
-                '长相思', '卜算子', '采桑子', '减字木兰花', '沁园春',
-                '水调歌头', '念奴娇', '满江红', '苏幕遮', '定风波'
-            ];
-            
-            r = r.filter(function(p) {{
-                var genre = p.genre || '';
-                for (var j = 0; j < excludeList.length; j++) {{
-                    if (genre.indexOf(excludeList[j]) !== -1) {{
-                        return false;
-                    }}
-                }}
-                return true;
-            }});
-            
-        }} else {{
-            // 精确匹配具体体裁或具体词牌
-            if (gStr === '七绝' || gStr === '五绝' || gStr === '七律' || gStr === '五律') {{
-                r = r.filter(function(p) {{
-                    return p.genre === gStr;
-                }});
-            }} else {{
-                r = r.filter(function(p) {{
-                    return p.genre.indexOf(gStr) !== -1;
-                }});
-            }}
-        }}
-    }}
-
-    // 日期范围
-    let sm = null, em = null;
-    if (sStr) {{ const ps = sStr.split(/\\s+/); if (ps.length === 2) sm = [parseInt(ps[0]), parseInt(ps[1])]; }}
-    if (eStr) {{ const pe = eStr.split(/\\s+/); if (pe.length === 2) em = [parseInt(pe[0]), parseInt(pe[1])]; }}
-    if (sm || em) {{ r = r.filter(p => {{ if (!p.date) return false; const pts = p.date.split('.'); const m = parseInt(pts[1]), d = parseInt(pts[2]); if (sm && (m < sm[0] || (m === sm[0] && d < sm[1]))) return false; if (em && (m > em[0] || (m === em[0] && d > em[1]))) return false; return true; }}); }}
-
-    // 关键词
-    if (kStr) {{ const ks = kStr.split(/\\s+/); r = r.filter(p => ks.some(k => (p.title + ' ' + p.body).includes(k))); }}
-
-       closeSearch();
+    closeSearch();
     render('综合检索结果', r);
     scrollToContent();
     
@@ -4144,53 +4176,14 @@ function doXianlaiTripleSearch() {{
     var ciPaiInput = document.getElementById('xianlaiTripleCiPai');
     var genre = '';
     if (select.value === '其他词牌') {{
-        genre = ciPaiInput.value.trim();
+        genre = ciPaiInput.value.trim() || '其他词牌';
     }} else if (select.value) {{
         genre = select.value;
     }}
     var start = document.getElementById('xianlaiTripleStart').value.trim();
     var end = document.getElementById('xianlaiTripleEnd').value.trim();
     var keyword = document.getElementById('xianlaiTripleKeyword').value.trim();
-
-    var results = POEMS;
-    if (genre) {{
-        var gl = genre.split(/\\s+/);
-        results = results.filter(function(p) {{
-            var g = getGenreDisplay(p.genre);
-            return gl.some(function(s) {{ return g.includes(s) || p.genre.includes(s); }});
-        }});
-    }}
-    if (start) {{
-        var parts = start.split(/\\s+/);
-        if (parts.length === 2) {{
-            var sm = parseInt(parts[0]), sd = parseInt(parts[1]);
-            results = results.filter(function(p) {{
-                if (!p.date) return false;
-                var d = p.date.split('.');
-                var pm = parseInt(d[1]), pd = parseInt(d[2]);
-                return pm > sm || (pm === sm && pd >= sd);
-            }});
-        }}
-    }}
-    if (end) {{
-        var parts = end.split(/\\s+/);
-        if (parts.length === 2) {{
-            var em = parseInt(parts[0]), ed = parseInt(parts[1]);
-            results = results.filter(function(p) {{
-                if (!p.date) return false;
-                var d = p.date.split('.');
-                var pm = parseInt(d[1]), pd = parseInt(d[2]);
-                return pm < em || (pm === em && pd <= ed);
-            }});
-        }}
-    }}
-    if (keyword) {{
-        var kw = keyword.split(/\\s+/);
-        results = results.filter(function(p) {{
-            var text = p.title + ' ' + p.body;
-            return kw.some(function(k) {{ return text.includes(k); }});
-        }});
-    }}
+    var results = filterPoemsTriple(genre, start, end, keyword);
     xianlaiTripleResults = results;
     document.getElementById('xianlaiTripleResult').textContent = '✅ 检索完成，找到 ' + results.length + ' 首诗词';
     if (results.length === 0) {{
@@ -4202,9 +4195,9 @@ function getXianlaiTodayPoems() {{
     var today = new Date();
     var month = String(today.getMonth() + 1).padStart(2, '0');
     var day = String(today.getDate()).padStart(2, '0');
-    return POEMS.filter(function(p) {{
+    return effectivePoems().filter(function(p) {{
         if (!p.date) return false;
-        var parts = p.date.split('.');
+        var parts = String(p.date).split('.');
         return parts[1] === month && parts[2] === day;
     }});
 }}
@@ -4222,27 +4215,25 @@ function shuffleArray(arr) {{
 
 function buildXianlaiPlaylist(mode) {{
     var playlist = [];
+    var list = effectivePoems();
     switch (mode) {{
         case 'today':
             playlist = getXianlaiTodayPoems();
             playlist.sort(function(a, b) {{ return a.date.localeCompare(b.date); }});
             break;
         case 'random':
-            playlist = shuffleArray(POEMS).slice(0, xianlaiRandomCount);
+            playlist = shuffleArray(list).slice(0, xianlaiRandomCount);
             break;
         case 'genre':
             if (!xianlaiSelectedGenre) {{ alert('请先选择体裁'); return []; }}
             if (!xianlaiSelectedGenreTheme) {{ alert('请先选择主题'); return []; }}
             var genreFilter = function(p) {{
-                var standard = ['五绝', '五律', '七绝', '七律'];
                 if (xianlaiSelectedGenre === '词牌诗词') {{
-                    // 精确匹配：排除所有标准体裁，只匹配词牌 + 主题
-                    return !standard.includes(p.genre) && p.themes && p.themes.indexOf(xianlaiSelectedGenreTheme) !== -1;
-                }} else {{
-                    return p.genre === xianlaiSelectedGenre && p.themes && p.themes.indexOf(xianlaiSelectedGenreTheme) !== -1;
+                    return STANDARD_POEM_GENRES.indexOf(p.genre) === -1 && p.themes && p.themes.indexOf(xianlaiSelectedGenreTheme) !== -1;
                 }}
+                return p.genre === xianlaiSelectedGenre && p.themes && p.themes.indexOf(xianlaiSelectedGenreTheme) !== -1;
             }};
-            playlist = POEMS.filter(genreFilter);
+            playlist = list.filter(genreFilter);
             if (playlist.length === 0) {{ alert('该组合下没有诗词'); return []; }}
             playlist = shuffleArray(playlist).slice(0, 3);
             break;
@@ -4250,15 +4241,12 @@ function buildXianlaiPlaylist(mode) {{
             if (!xianlaiSelectedTheme) {{ alert('请先选择主题'); return []; }}
             if (!xianlaiSelectedThemeGenre) {{ alert('请先选择体裁'); return []; }}
             var themeFilter = function(p) {{
-                var standard = ['五绝', '五律', '七绝', '七律'];
                 if (xianlaiSelectedThemeGenre === '词牌诗词') {{
-                    // 精确匹配：排除所有标准体裁，只匹配词牌 + 主题
-                    return !standard.includes(p.genre) && p.themes && p.themes.indexOf(xianlaiSelectedTheme) !== -1;
-                }} else {{
-                    return p.genre === xianlaiSelectedThemeGenre && p.themes && p.themes.indexOf(xianlaiSelectedTheme) !== -1;
+                    return STANDARD_POEM_GENRES.indexOf(p.genre) === -1 && p.themes && p.themes.indexOf(xianlaiSelectedTheme) !== -1;
                 }}
+                return p.genre === xianlaiSelectedThemeGenre && p.themes && p.themes.indexOf(xianlaiSelectedTheme) !== -1;
             }};
-            playlist = POEMS.filter(themeFilter);
+            playlist = list.filter(themeFilter);
             if (playlist.length === 0) {{ alert('该组合下没有诗词'); return []; }}
             playlist = shuffleArray(playlist).slice(0, 3);
             break;
@@ -4495,10 +4483,10 @@ function fetchEditedPoems() {{
                         body:  obj.body  || ''
                     }};
                 }} catch (e) {{
-                    // 旧数据或格式异常，忽略
                 }}
             }});
             console.log('✅ 已加载 ' + Object.keys(editedPoems).length + ' 条云端编辑');
+            refreshSearchCiPaiOptions();
         }})
         .catch(function(err) {{
             console.warn('⚠️ 加载云端编辑失败：', err);
@@ -4544,25 +4532,21 @@ function closeManual() {{
 }}
 
 function init() {{
-    buildLeftSidebar();
-    buildRightSidebar();
     buildLinksSubmenu();
     initDrag();
     initMobileMenuToggle();
     initDesktopPanelToggle();
-
     const analysisContent = document.getElementById('analysisModalContent');
     if (analysisContent) {{
         makeDraggable(analysisContent);
     }}
-
     const recitePlayer = document.getElementById('recitePlayer');
     if (recitePlayer) {{
         makeDraggable(recitePlayer);
     }}
-
-    // ★ 先拉 D1 编辑数据，再渲染首页
     fetchEditedPoems().then(function() {{
+        buildLeftSidebar();
+        buildRightSidebar();
         showTodayPoems();
     }});
 }}
@@ -4923,13 +4907,7 @@ function selectMobileCipai(el, cipai) {{
         modal.style.display = 'none';
         
         // ★ 新增：先自己算一遍数据量
-        let f1;
-        if (cipai === '其他词牌') {{
-            f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
-        }} else {{
-            f1 = POEMS.filter(p => p.genre.includes(cipai));
-        }}
-        let f = f1.filter(p => p.themes && p.themes.includes(theme));
+        let f = filterEffectiveCipaiTheme(cipai, theme);
 
         if (f.length === 0) {{
             // 1. 显示空状态提示
@@ -4981,13 +4959,7 @@ function selectMobileTheme(cipai, theme) {{
     document.getElementById('mobileCipaiModal').style.display = 'none';
     
     // 1. 先手动过滤一次数据，看看有没有结果
-    let f1;
-    if (cipai === '其他词牌') {{
-        f1 = POEMS.filter(p => !['五绝','五律','七绝','七律'].includes(p.genre) && !TOP20.some(c => p.genre.includes(c)));
-    }} else {{
-        f1 = POEMS.filter(p => p.genre.includes(cipai));
-    }}
-    let f = (theme === '全部') ? f1 : f1.filter(p => p.themes && p.themes.includes(theme));
+    let f = (theme === '全部') ? filterEffectiveCipai(cipai) : filterEffectiveCipaiTheme(cipai, theme);
 
     // 2. 如果是空的，触发自动弹回机制
     if (f.length === 0) {{

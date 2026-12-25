@@ -1820,7 +1820,7 @@ const TOP20 = [
 
 const AI_POEM_WORKER_URL = 'https://poem.bingxue2026.com';
 const POEM_EDIT_WORKER_URL = 'https://poem-edit.bingxue2026.com';
-const EDIT_PASSWORD = "bingxue2026";
+const POEM_EDIT_TOKEN_KEY = 'bx_edit_token_v1';
 
 const editedPoems = {{}};
 
@@ -3493,14 +3493,16 @@ function showJinRiHeJi() {{
     var fullText = '';
 
     matched.forEach(function(p, index) {{
+        var pid = p.poem_id;
         h += '<div class="poem-card">';
         var d = getDisplayPoem(p);
-        h += '<div class="poem-title">' + d.title + '</div>';
+        h += '<div class="poem-title" id="title-' + pid + '">' + d.title + '</div>';
         h += '<br>';
         h += '<div class="poem-author">冰雪</div>';
-        if (d.date) h += '<div class="poem-date">' + d.date + '</div>';
+        if (d.date) h += '<div class="poem-date" id="date-' + pid + '">' + d.date + '</div>';
         h += '<br>';
-        h += '<div class="poem-body">' + d.body.replace(/\\n/g, '<br>') + '</div>';
+        h += '<div class="poem-body" id="body-' + pid + '">' + d.body.replace(/\\n/g, '<br>') + '</div>';
+        h += '<div class="button-group"><button class="edit-btn" onclick="editPoem(\\'' + pid + '\\')">编辑</button></div>';
         h += '</div>';
 
         // 构建纯文本内容用于复制
@@ -3595,14 +3597,16 @@ function doSearchLiuCun() {{
     let fullText = '';
 
     r.forEach(function(p, index) {{
+        var pid = p.poem_id;
         h += '<div class="poem-card">';
         var d = getDisplayPoem(p);
-        h += '<div class="poem-title">' + d.title + '</div>';
+        h += '<div class="poem-title" id="title-' + pid + '">' + d.title + '</div>';
         h += '<br>';
         h += '<div class="poem-author">冰雪</div>';
-        if (d.date) h += '<div class="poem-date">' + d.date + '</div>';
+        if (d.date) h += '<div class="poem-date" id="date-' + pid + '">' + d.date + '</div>';
         h += '<br>';
-        h += '<div class="poem-body">' + d.body.replace(/\\n/g, '<br>') + '</div>';
+        h += '<div class="poem-body" id="body-' + pid + '">' + d.body.replace(/\\n/g, '<br>') + '</div>';
+        h += '<div class="button-group"><button class="edit-btn" onclick="editPoem(\\'' + pid + '\\')">编辑</button></div>';
         h += '</div>';
 
         fullText += d.title + '\\n\\n冰雪\\n' + (d.date || '') + '\\n\\n' + d.body;
@@ -3658,174 +3662,180 @@ function copyLiuCunText() {{
 // ============================================================
 // 诗词编辑
 // ============================================================
-function showCustomEditDialog(id, current) {{
-    return new Promise((resolve) => {{
-        const existing = document.querySelector('.custom-edit-modal');
-        if (existing) existing.remove();
-
-        const escapeHtml = function(s) {{
-            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        }};
-
-        const modal = document.createElement('div');
-        modal.className = 'custom-edit-modal';
-        modal.innerHTML = `
-            <div class="custom-edit-content" style="max-width:600px;">
-                <div style="margin-bottom:12px;padding:8px 12px;background:#f0f0f0;color:#666;border-radius:6px;font-size:0.9rem;letter-spacing:1px;">
-                    诗词${{escapeHtml(id)}}
-                </div>
-                <div style="margin-bottom:10px;">
-                    <div style="font-size:0.85rem;color:#666;margin-bottom:4px;">标题</div>
-                    <input id="customEditTitle" type="text" value="${{escapeHtml(current.title)}}"
-                           style="width:100%;padding:8px 10px;font-size:1rem;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;font-family:inherit;">
-                </div>
-                <div style="margin-bottom:10px;">
-                    <div style="font-size:0.85rem;color:#666;margin-bottom:4px;">日期</div>
-                    <input id="customEditDate" type="text" value="${{escapeHtml(current.date)}}"
-                           style="width:100%;padding:8px 10px;font-size:1rem;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;font-family:inherit;">
-                </div>
-                <div style="margin-bottom:10px;">
-                    <div style="font-size:0.85rem;color:#666;margin-bottom:4px;">正文</div>
-                    <textarea id="customEditTextarea"
-                              style="width:100%;height:220px;padding:10px;font-size:1rem;line-height:1.7;font-family:'楷体',KaiTi,serif;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;resize:vertical;">${{escapeHtml(current.body)}}</textarea>
-                </div>
-                <div class="btn-group" style="display:flex;gap:12px;justify-content:flex-end;margin-top:16px;">
-                    <button class="cancel-btn">取消</button>
-                    <button class="save-btn">保存</button>
-                </div>
-            </div>
-        `;
+function escapePoemHtml(s) {{
+    return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}}
+function poemBodyHtml(s) {{
+    return escapePoemHtml(s).replace(/\\n/g, "<br>");
+}}
+function getEditToken() {{
+    try {{ return sessionStorage.getItem(POEM_EDIT_TOKEN_KEY) || ""; }} catch (e) {{ return ""; }}
+}}
+function setEditToken(t) {{
+    try {{
+        if (t) sessionStorage.setItem(POEM_EDIT_TOKEN_KEY, t);
+        else sessionStorage.removeItem(POEM_EDIT_TOKEN_KEY);
+    }} catch (e) {{}}
+}}
+function askEditToken() {{
+    return new Promise(function(resolve) {{
+        var old = document.getElementById("bx-pwd-modal");
+        if (old) old.remove();
+        var modal = document.createElement("div");
+        modal.id = "bx-pwd-modal";
+        modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:10500;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;";
+        modal.innerHTML = '<div style="background:#fffef9;border-radius:14px;padding:20px;width:100%;max-width:360px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,0.25);">' +
+            '<h3 style="margin:0 0 12px;color:#2e7d32;font-size:1.05rem;">请输入编辑口令</h3>' +
+            '<input id="bx-pwd-input" type="password" autocomplete="off" placeholder="编辑口令" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:8px;font-size:16px;box-sizing:border-box;">' +
+            '<div id="bx-pwd-error" style="color:#c62828;font-size:0.85rem;min-height:20px;margin-bottom:8px;"></div>' +
+            '<div style="display:flex;gap:10px;justify-content:flex-end;">' +
+            '<button id="bx-pwd-cancel" type="button" style="background:#eee;color:#333;border:none;padding:8px 18px;border-radius:8px;cursor:pointer;">取消</button>' +
+            '<button id="bx-pwd-ok" type="button" style="background:#4caf50;color:#fff;border:none;padding:8px 18px;border-radius:8px;cursor:pointer;">确定</button>' +
+            '</div><div style="color:#888;font-size:0.78rem;margin-top:10px;line-height:1.5;">口令由服务器校验；仅本次浏览器标签页内保留，关闭后需重新输入。</div></div>';
         document.body.appendChild(modal);
-
-        const titleInput = modal.querySelector('#customEditTitle');
-        const dateInput  = modal.querySelector('#customEditDate');
-        const textarea   = modal.querySelector('#customEditTextarea');
-        const saveBtn    = modal.querySelector('.save-btn');
-        const cancelBtn  = modal.querySelector('.cancel-btn');
-
-        saveBtn.onclick = () => {{
-            const newTitle = titleInput.value;
-            const newDate  = dateInput.value;
-            const newBody  = textarea.value;
-            modal.remove();
-            resolve({{ title: newTitle, date: newDate, body: newBody }});
+        var input = document.getElementById("bx-pwd-input");
+        var ok = document.getElementById("bx-pwd-ok");
+        var cancel = document.getElementById("bx-pwd-cancel");
+        var err = document.getElementById("bx-pwd-error");
+        var busy = false;
+        function finish(v) {{ if (modal.parentNode) modal.remove(); resolve(v); }}
+        function submit() {{
+            if (busy) return;
+            var val = input.value.trim();
+            if (!val) {{ err.textContent = "请输入编辑口令"; return; }}
+            busy = true; ok.disabled = true; ok.textContent = "验证中..."; err.textContent = "";
+            fetch(POEM_EDIT_WORKER_URL + "/auth", {{ method: "GET", cache: "no-store", headers: {{ "Authorization": "Bearer " + val }} }})
+                .then(function(r) {{
+                    if (r.ok) {{ setEditToken(val); busy = false; finish(val); return; }}
+                    return r.json().catch(function() {{ return {{}}; }}).then(function(d) {{
+                        busy = false; ok.disabled = false; ok.textContent = "确定";
+                        err.textContent = r.status === 401 ? "口令错误，请重新输入" : (d.error || ("验证失败（" + r.status + "）"));
+                        input.focus(); input.select();
+                    }});
+                }})
+                .catch(function() {{
+                    busy = false; ok.disabled = false; ok.textContent = "确定";
+                    err.textContent = "网络异常，无法验证口令，请稍后再试";
+                }});
+        }}
+        ok.onclick = submit;
+        cancel.onclick = function() {{ finish(null); }};
+        input.onkeydown = function(e) {{ if (e.key === "Enter") {{ e.preventDefault(); submit(); }} }};
+        setTimeout(function() {{ input.focus(); }}, 30);
+    }});
+}}
+function ensureEditToken(force) {{
+    var token = force ? "" : getEditToken();
+    if (!token) return askEditToken();
+    return fetch(POEM_EDIT_WORKER_URL + "/auth", {{ method: "GET", cache: "no-store", headers: {{ "Authorization": "Bearer " + token }} }})
+        .then(function(r) {{
+            if (r.ok) return token;
+            if (r.status === 401 || r.status === 403) {{ setEditToken(""); return askEditToken(); }}
+            return token;
+        }}).catch(function() {{ return token; }});
+}}
+function showCustomEditDialog(id, current, saveHandler) {{
+    return new Promise(function(resolve) {{
+        var existing = document.querySelector(".custom-edit-modal");
+        if (existing) existing.remove();
+        var modal = document.createElement("div");
+        modal.className = "custom-edit-modal";
+        modal.innerHTML = '<div class="custom-edit-content" style="max-width:600px;">' +
+            '<div style="margin-bottom:12px;padding:8px 12px;background:#f0f0f0;color:#666;border-radius:6px;font-size:0.9rem;letter-spacing:1px;">诗词' + escapePoemHtml(id) + '</div>' +
+            '<div style="margin-bottom:10px;"><div style="font-size:0.85rem;color:#666;margin-bottom:4px;">标题</div>' +
+            '<input id="customEditTitle" type="text" value="' + escapePoemHtml(current.title) + '" style="width:100%;padding:8px 10px;font-size:1rem;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;font-family:inherit;box-sizing:border-box;"></div>' +
+            '<div style="margin-bottom:10px;"><div style="font-size:0.85rem;color:#666;margin-bottom:4px;">日期</div>' +
+            '<input id="customEditDate" type="text" value="' + escapePoemHtml(current.date) + '" style="width:100%;padding:8px 10px;font-size:1rem;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;font-family:inherit;box-sizing:border-box;"></div>' +
+            '<div style="margin-bottom:10px;"><div style="font-size:0.85rem;color:#666;margin-bottom:4px;">正文</div>' +
+            '<textarea id="customEditTextarea" style="width:100%;height:220px;padding:10px;font-size:1rem;line-height:1.7;font-family:\\'楷体\\',KaiTi,serif;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;resize:vertical;box-sizing:border-box;">' + escapePoemHtml(current.body) + '</textarea></div>' +
+            '<div id="customEditError" style="color:#c62828;font-size:0.88rem;min-height:20px;margin-top:8px;"></div>' +
+            '<div class="btn-group" style="display:flex;gap:12px;justify-content:flex-end;margin-top:12px;">' +
+            '<button class="cancel-btn" type="button">取消</button>' +
+            '<button class="save-btn" type="button">保存</button></div></div>';
+        document.body.appendChild(modal);
+        var titleInput = modal.querySelector("#customEditTitle");
+        var dateInput = modal.querySelector("#customEditDate");
+        var textarea = modal.querySelector("#customEditTextarea");
+        var saveBtn = modal.querySelector(".save-btn");
+        var cancelBtn = modal.querySelector(".cancel-btn");
+        var errEl = modal.querySelector("#customEditError");
+        var busy = false;
+        saveBtn.onclick = async function() {{
+            if (busy) return;
+            var newTitle = titleInput.value.trim();
+            var newDate = dateInput.value.trim();
+            var newBody = textarea.value;
+            if (!newTitle) {{ errEl.textContent = "标题不能为空"; titleInput.focus(); return; }}
+            if (!newBody.trim()) {{ errEl.textContent = "正文不能为空"; textarea.focus(); return; }}
+            busy = true; saveBtn.disabled = true; cancelBtn.disabled = true;
+            saveBtn.textContent = "保存中..."; errEl.textContent = "";
+            try {{
+                await saveHandler({{ title: newTitle, date: newDate, body: newBody }});
+                modal.remove();
+                resolve({{ title: newTitle, date: newDate, body: newBody }});
+            }} catch (e) {{
+                busy = false; saveBtn.disabled = false; cancelBtn.disabled = false;
+                saveBtn.textContent = "保存";
+                errEl.textContent = (e && e.message) ? e.message : "保存失败，请重试";
+            }}
         }};
-        cancelBtn.onclick = () => {{
+        cancelBtn.onclick = function() {{
+            if (busy) return;
             modal.remove();
             resolve(null);
         }};
-
         titleInput.focus();
-        setTimeout(() => {{
-            modal.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
-        }}, 200);
+        setTimeout(function() {{ modal.scrollIntoView({{ behavior: "smooth", block: "center" }}); }}, 200);
     }});
 }}
-
-    function proceedEditPoem(id) {{
+async function proceedEditPoem(id, token) {{
     var poem = getPoemById(id);
-    if (!poem) {{ alert('未找到诗词'); return; }}
-
-    var currentTitle = (editedPoems[id] && editedPoems[id].title) ? editedPoems[id].title : poem.title;
-    var currentDate  = (editedPoems[id] && editedPoems[id].date)  ? editedPoems[id].date  : poem.date;
-    var currentBody  = (editedPoems[id] && editedPoems[id].body)  ? editedPoems[id].body  : poem.body;
-
-    showCustomEditDialog(id, {{
-        title: currentTitle,
-        date:  currentDate,
-        body:  currentBody
-    }}).then(function(result) {{
-        if (result === null) return;
-
-        var newTitle = result.title;
-        var newDate  = result.date;
-        var newBody  = result.body;
-
+    if (!poem) {{ alert("未找到诗词"); return; }}
+    var cur = getDisplayPoem(poem);
+    var currentTitle = cur.title, currentDate = cur.date, currentBody = cur.body;
+    var saved = false;
+    await showCustomEditDialog(id, {{ title: currentTitle, date: currentDate, body: currentBody }}, async function(result) {{
+        var newTitle = result.title, newDate = result.date, newBody = result.body;
         if (newTitle === currentTitle && newDate === currentDate && newBody === currentBody) return;
-
-        editedPoems[id] = {{
-            title: newTitle,
-            date:  newDate,
-            body:  newBody
-        }};
-
-        var titleEl = document.getElementById('title-' + id);
-        var dateEl  = document.getElementById('date-' + id);
-        var bodyEl  = document.getElementById('body-' + id);
-        if (titleEl && newTitle !== currentTitle) titleEl.innerText = newTitle;
-        if (dateEl  && newDate  !== currentDate)  dateEl.innerText  = newDate;
-        if (bodyEl  && newBody  !== currentBody)  bodyEl.innerHTML  = newBody.replace(/\\n/g, '<br>');
-
-        var payload = {{
-            poem_id: id,
-            edited_body: JSON.stringify({{
-                title: newTitle,
-                date:  newDate,
-                body:  newBody
-            }})
-        }};
-
-        fetch(POEM_EDIT_WORKER_URL + '/edit', {{
-            method: 'POST',
-            headers: {{ 'Content-Type': 'application/json' }},
-            body: JSON.stringify(payload)
-        }}).then(function(r) {{ return r.json(); }})
-        .then(function(data) {{
-            if (data.success) alert('✅ 修改已同步到云端');
-        }}).catch(function() {{
-            alert('⚠️ 云端同步失败，但本地缓存已更新');
-        }});
-    }});
-}}
-
-function editPoem(id) {{
-    var isMobile = window.innerWidth <= 1024;
-
-    if (isMobile) {{
-        var existingModal = document.getElementById('mobile-pwd-modal');
-        if (existingModal) existingModal.remove();
-
-        var modalHtml = `
-            <div id="mobile-pwd-modal" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:99999;display:flex;align-items:center;justify-content:center;">
-                <div style="background:#fff;padding:20px;border-radius:12px;width:80%;max-width:350px;text-align:center;">
-                    <h3 style="color:#2e7d32;margin-bottom:12px;">请输入编辑密码</h3>
-                    <input id="mobile-pwd-input" type="password" placeholder="密码" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;margin-bottom:12px;font-size:16px;">
-                    <div style="display:flex;gap:10px;justify-content:center;">
-                        <button id="mobile-pwd-confirm" style="background:#4caf50;color:#fff;border:none;padding:8px 20px;border-radius:6px;">确定</button>
-                        <button id="mobile-pwd-cancel" style="background:#ccc;color:#333;border:none;padding:8px 20px;border-radius:6px;">取消</button>
-                    </div>
-                </div>
-            </div>
-        `;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-
-        var modal = document.getElementById('mobile-pwd-modal');
-        var input = document.getElementById('mobile-pwd-input');
-        var confirmBtn = document.getElementById('mobile-pwd-confirm');
-        var cancelBtn = document.getElementById('mobile-pwd-cancel');
-
-        var closeModal = function() {{ modal.remove(); }};
-        var checkPwd = function() {{
-            if (input.value === EDIT_PASSWORD) {{
-                closeModal();
-                proceedEditPoem(id);
-            }} else {{
-                alert('密码错误，无法编辑。');
-            }}
-        }};
-
-        confirmBtn.onclick = checkPwd;
-        cancelBtn.onclick = closeModal;
-        input.onkeydown = function(e) {{ if (e.key === 'Enter') checkPwd(); }};
-        input.focus();
-    }} else {{
-        var pwd = prompt("请输入编辑密码：");
-        if (pwd !== EDIT_PASSWORD) {{
-            if (pwd !== null) alert("密码错误，无法编辑。");
-            return;
+        var payload = {{ poem_id: String(id), edited_body: JSON.stringify({{ title: newTitle, date: newDate, body: newBody }}) }};
+        async function postEdit(tok) {{
+            return fetch(POEM_EDIT_WORKER_URL + "/edit", {{
+                method: "POST", cache: "no-store",
+                headers: {{ "Content-Type": "application/json", "Authorization": "Bearer " + tok }},
+                body: JSON.stringify(payload)
+            }});
         }}
-        proceedEditPoem(id);
-    }}
+        var r = await postEdit(token);
+        if (r.status === 401 || r.status === 403) {{
+            setEditToken("");
+            var newTok = await askEditToken();
+            if (!newTok) {{ var e0 = new Error("口令未验证，未保存"); throw e0; }}
+            token = newTok;
+            r = await postEdit(token);
+        }}
+        var data = null;
+        try {{ data = await r.json(); }} catch (e) {{}}
+        if (!r.ok || !data || !data.success) {{
+            throw new Error((data && data.error) || ("保存失败（HTTP " + r.status + "）"));
+        }}
+        editedPoems[id] = {{ title: newTitle, date: newDate, body: newBody }};
+        var titleEl = document.getElementById("title-" + id);
+        var dateEl = document.getElementById("date-" + id);
+        var bodyEl = document.getElementById("body-" + id);
+        if (titleEl) titleEl.textContent = newTitle;
+        if (dateEl) dateEl.textContent = newDate;
+        if (bodyEl) bodyEl.innerHTML = poemBodyHtml(newBody);
+        if (typeof refreshSearchCiPaiOptions === "function") refreshSearchCiPaiOptions();
+        saved = true;
+    }});
+    if (saved) alert("修改已同步到云端");
+}}
+async function editPoem(id) {{
+    var token = await ensureEditToken(false);
+    if (!token) return;
+    proceedEditPoem(id, token);
 }}
 
 // ============================================================
@@ -5162,12 +5172,13 @@ function yxShowCopy() {{
         if (!poem) return;
         h += '<div class="poem-card">';
             var dp = getDisplayPoem(poem);
-            h += '<div class="poem-title">' + dp.title + '</div>';
+            h += '<div class="poem-title" id="title-' + pid + '">' + dp.title + '</div>';
             h += '<br>';
             h += '<div class="poem-author">冰雪</div>';
-            if (dp.date) h += '<div class="poem-date">' + dp.date + '</div>';
+            if (dp.date) h += '<div class="poem-date" id="date-' + pid + '">' + dp.date + '</div>';
             h += '<br>';
-            h += '<div class="poem-body">' + dp.body.replace(/\\n/g, '<br>') + '</div>';
+            h += '<div class="poem-body" id="body-' + pid + '">' + dp.body.replace(/\\n/g, '<br>') + '</div>';
+            h += '<div class="button-group"><button class="edit-btn" onclick="editPoem(\\'' + pid + '\\')">编辑</button></div>';
             h += '</div>';
         fullText += dp.title + '\\n\\n冰雪\\n' + (dp.date || '') + '\\n\\n' + dp.body;
         if (index < ids.length - 1) fullText += '\\n\\n';

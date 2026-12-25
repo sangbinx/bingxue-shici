@@ -10,6 +10,7 @@ import json
 import boto3
 from datetime import datetime
 import html as html_mod
+import urllib.request
 
 # ============================================================
 # 配置区
@@ -182,6 +183,351 @@ def scan_r2_directory(prefix):
     return files
 
 # ============================================================
+# SEO / 静态诗页 / 站点地图
+# ============================================================
+SITE_URL = 'https://bingxue2026.com'
+SITE_NAME = '冰雪诗词'
+CLOUD_EDIT_URL = 'https://poem-edit.bingxue2026.com/'
+_INVIS_CHARS = '\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\ufeff'
+
+def _seo_clean(s):
+    s = str(s or '')
+    for ch in _INVIS_CHARS:
+        s = s.replace(ch, '')
+    return s.strip()
+
+def _seo_norm_date(s):
+    t = _seo_clean(s)
+    m = re.match(r'^(\d{4})[./年-](\d{1,2})[./月-](\d{1,2})日?$', t)
+    if not m:
+        return t
+    try:
+        y, mo, d = (int(x) for x in m.groups())
+        datetime.strptime('%04d-%02d-%02d' % (y, mo, d), '%Y-%m-%d')
+        return '%04d.%02d.%02d' % (y, mo, d)
+    except Exception:
+        return t
+
+def fetch_seo_cloud_edits():
+    edits = {}
+    try:
+        req = urllib.request.Request(
+            CLOUD_EDIT_URL,
+            headers={
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                'Accept': 'application/json',
+            },
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode('utf-8', 'replace'))
+        for item in (payload or {}).get('edits') or []:
+            if not isinstance(item, dict):
+                continue
+            pid = re.sub(r'\D', '', str(item.get('poem_id') or ''))
+            if not pid:
+                continue
+            raw = item.get('edited_body')
+            try:
+                eb = json.loads(raw) if isinstance(raw, str) else raw
+            except Exception:
+                continue
+            if not isinstance(eb, dict):
+                continue
+            out = {}
+            t = _seo_clean(eb.get('title'))
+            if t:
+                out['title'] = t
+            d = _seo_norm_date(eb.get('date'))
+            if d:
+                out['date'] = d
+            b = eb.get('body')
+            if isinstance(b, str):
+                lines = b.splitlines()
+            elif isinstance(b, (list, tuple)):
+                lines = []
+                for x in b:
+                    lines.extend(str(x).splitlines() or [''])
+            else:
+                lines = None
+            if lines is not None:
+                lines = [_seo_clean(ln) for ln in lines]
+                while lines and not lines[0]:
+                    lines.pop(0)
+                while lines and not lines[-1]:
+                    lines.pop()
+                if lines:
+                    out['body'] = '\n'.join(lines)
+            if out:
+                edits[pid] = out
+        print(f'✅ 云端修改已加载：{len(edits)} 首')
+    except Exception as e:
+        print(f'⚠️ 云端修改读取失败，回退本地库：{e}')
+    return edits
+
+def apply_seo_cloud_edits(poems):
+    edits = fetch_seo_cloud_edits()
+    out = []
+    for p in poems:
+        q = dict(p)
+        pid = re.sub(r'\D', '', str(q.get('poem_id') or ''))
+        q['poem_id'] = pid
+        q['title'] = _seo_clean(q.get('title'))
+        q['date'] = _seo_norm_date(q.get('date'))
+        body_lines = [_seo_clean(ln) for ln in str(q.get('body') or '').splitlines()]
+        while body_lines and not body_lines[0]:
+            body_lines.pop(0)
+        while body_lines and not body_lines[-1]:
+            body_lines.pop()
+        q['body'] = '\n'.join(body_lines)
+        ed = edits.get(pid)
+        if ed:
+            if 'title' in ed:
+                q['title'] = ed['title']
+            if 'date' in ed:
+                q['date'] = ed['date']
+            if 'body' in ed:
+                q['body'] = ed['body']
+            q['genre'] = q['title'].split('·')[0].strip() or q.get('genre', '')
+            q['themes'] = classify_themes(q['title'] + ' ' + q['body'])
+        else:
+            q['genre'] = q['title'].split('·')[0].strip() or q.get('genre', '')
+            if not q.get('themes'):
+                q['themes'] = classify_themes(q['title'] + ' ' + q['body'])
+        out.append(q)
+    return out
+
+def _atomic_write_text(path, text):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+def _seo_attr(s):
+    return html_mod.escape(str(s or ''), quote=True)
+
+def _seo_json_ld(obj):
+    return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
+
+def _fill_template(template, mapping):
+    for key, value in mapping.items():
+        template = template.replace('@@' + key + '@@', str(value))
+    return template
+
+_STATIC_POEM_TEMPLATE = '''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@@META_TITLE@@</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<link rel="canonical" href="@@CANONICAL@@">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="@@META_TITLE@@">
+<meta property="og:description" content="@@DESCRIPTION@@">
+<meta property="og:url" content="@@CANONICAL@@">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="@@META_TITLE@@">
+<meta name="twitter:description" content="@@DESCRIPTION@@">
+<script type="application/ld+json">@@JSONLD@@</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f1e4;color:#2c2c2c;font-family:"Microsoft YaHei","Noto Serif SC",serif;line-height:2}
+.site-header{padding:14px 20px;background:#2e7d32;color:#f0f7e6;text-align:center;letter-spacing:2px}
+.site-header a{color:#f0f7e6;text-decoration:none}
+main{max-width:820px;margin:0 auto;padding:26px 18px 10px}
+article{background:#fffdf7;border:1px solid #e7dcc3;border-radius:10px;padding:26px 24px}
+h1{font-size:1.7rem;line-height:1.5;color:#b23a2e;font-weight:600;margin:0 0 8px}
+.meta{color:#777;font-size:.9rem;margin:0 0 20px}
+.meta span,.meta time{margin-right:8px}
+.poem-body{font-size:1.32rem;letter-spacing:1px}
+.poem-body p{margin:0;text-indent:0}
+.stanza-gap{height:1.1em}
+.author{color:#666;margin:22px 0 4px}
+.audio{margin:10px 0 18px;color:#555;font-size:.9rem;word-break:break-all}
+.audio a{color:#8b4a2f}
+.nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #eadfca;font-size:.9rem}
+.nav a{color:#2e7d32;text-decoration:none}
+footer{max-width:820px;margin:0 auto;padding:12px 18px 26px;color:#777;font-size:.85rem;text-align:center}
+footer a{color:#2e7d32;text-decoration:none;margin:0 6px}
+</style>
+</head>
+<body>
+<header class="site-header"><a href="../index.html">冰雪诗词 · 数字图书馆</a></header>
+<main>
+<article>
+<h1>@@TITLE@@</h1>
+<p class="meta"><span>第 @@PID@@ 首</span>@@GENRE_META@@@@DATE_META@@</p>
+<div class="poem-body">@@BODY_HTML@@</div>
+<p class="author">作者：冰雪</p>
+<p class="audio">朗诵音频：<a href="@@AUDIO_URL@@">@@AUDIO_URL@@</a></p>
+<nav class="nav">@@PREV_HTML@@@@NEXT_HTML@@</nav>
+</article>
+</main>
+<footer>
+<a href="../index.html">返回首页</a>·<a href="../poems.html">全部诗词目录</a>·<a href="../youxuan.html">诗词优选</a>·<a href="../player.html">朗诵播放</a>
+</footer>
+</body>
+</html>'''
+
+_STATIC_INDEX_TEMPLATE = '''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全部诗词目录 · @@SITE_NAME@@</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<link rel="canonical" href="@@CANONICAL@@">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="@@SITE_NAME@@">
+<meta property="og:title" content="全部诗词目录 · @@SITE_NAME@@">
+<meta property="og:description" content="@@DESCRIPTION@@">
+<meta property="og:url" content="@@CANONICAL@@">
+<script type="application/ld+json">@@JSONLD@@</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f1e4;color:#2c2c2c;font-family:"Microsoft YaHei",serif;line-height:1.8}
+.site-header{padding:14px 20px;background:#2e7d32;color:#f0f7e6;text-align:center;letter-spacing:2px}
+.site-header a{color:#f0f7e6;text-decoration:none}
+main{max-width:1040px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:1.7rem;color:#b23a2e;margin:0 0 6px}
+.intro{color:#666;margin:0 0 18px}
+ul{list-style:none;padding:0;margin:0;background:#fffdf7;border:1px solid #e7dcc3;border-radius:10px}
+li{padding:10px 16px;border-bottom:1px solid #f0e8d8;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+li:last-child{border-bottom:0}
+li a{color:#2e7d32;text-decoration:none;font-size:1.05rem}
+li .d{color:#888;font-size:.88rem}
+footer{text-align:center;color:#777;font-size:.85rem;padding:10px 18px 30px}
+footer a{color:#2e7d32;text-decoration:none;margin:0 6px}
+</style>
+</head>
+<body>
+<header class="site-header"><a href="index.html">冰雪诗词 · 数字图书馆</a></header>
+<main>
+<h1>全部诗词目录</h1>
+<p class="intro">冰雪原创诗词 @@COUNT@@ 首，按创作编号排列。点击诗题可打开独立诗页。</p>
+<ul>@@ITEMS_HTML@@</ul>
+</main>
+<footer><a href="index.html">返回首页</a>·<a href="youxuan.html">诗词优选</a>·<a href="player.html">朗诵播放</a></footer>
+</body>
+</html>'''
+
+def generate_static_seo(poems):
+    site_root = os.path.dirname(os.path.abspath(OUTPUT_HTML)) or os.getcwd()
+    seo_poems = apply_seo_cloud_edits(poems)
+    poem_dir = os.path.join(site_root, 'poem')
+    os.makedirs(poem_dir, exist_ok=True)
+    items = []
+    for idx, p in enumerate(seo_poems):
+        pid = re.sub(r'\D', '', str(p.get('poem_id') or ''))
+        if not pid:
+            continue
+        title = p.get('title') or ('第' + pid + '首')
+        date = p.get('date') or ''
+        genre = p.get('genre') or ''
+        body = p.get('body') or ''
+        canonical = f'{SITE_URL}/poem/{pid}.html'
+        flat = ' '.join(ln.strip() for ln in body.splitlines() if ln.strip())
+        desc = f'{title}｜{date}｜{flat[:110]}'
+        desc = desc[:160]
+        date_iso = date.replace('.', '-')
+        body_parts = []
+        for ln in body.splitlines():
+            ln = ln.strip()
+            if ln:
+                body_parts.append('<p>' + html_mod.escape(ln) + '</p>')
+            else:
+                body_parts.append('<div class="stanza-gap"></div>')
+        body_html = ''.join(body_parts)
+        genre_meta = ('<span>' + html_mod.escape(genre) + '</span>') if genre else ''
+        date_meta = ('<time datetime="' + _seo_attr(date_iso) + '">' + html_mod.escape(date) + '</time>') if date else ''
+        prev_html = '<span>上一首：无</span>'
+        next_html = '<span>下一首：无</span>'
+        if idx > 0:
+            pp = seo_poems[idx - 1]
+            ppid = re.sub(r'\D', '', str(pp.get('poem_id') or ''))
+            if ppid:
+                prev_html = '<a href="' + ppid + '.html">上一首：' + html_mod.escape(pp.get('title') or ppid) + '</a>'
+        if idx + 1 < len(seo_poems):
+            np = seo_poems[idx + 1]
+            npid = re.sub(r'\D', '', str(np.get('poem_id') or ''))
+            if npid:
+                next_html = '<a href="' + npid + '.html">下一首：' + html_mod.escape(np.get('title') or npid) + '</a>'
+        audio_url = R2_BASE + '/recite/' + pid + '_poem.mp3'
+        ld = {
+            '@context': 'https://schema.org',
+            '@type': 'CreativeWork',
+            'headline': title,
+            'name': title,
+            'author': {'@type': 'Person', 'name': '冰雪'},
+            'publisher': {'@type': 'Person', 'name': '冰雪'},
+            'inLanguage': 'zh-CN',
+            'genre': genre,
+            'text': body,
+            'url': canonical,
+            'mainEntityOfPage': {'@type': 'WebPage', '@id': canonical},
+            'isPartOf': {'@type': 'WebSite', 'name': SITE_NAME, 'url': SITE_URL + '/'},
+        }
+        if date_iso:
+            ld['datePublished'] = date_iso
+        meta_title = html_mod.escape(title + ' · ' + SITE_NAME)
+        page = _fill_template(_STATIC_POEM_TEMPLATE, {
+            'META_TITLE': meta_title,
+            'TITLE': html_mod.escape(title),
+            'DESCRIPTION': _seo_attr(desc),
+            'CANONICAL': _seo_attr(canonical),
+            'JSONLD': _seo_json_ld(ld),
+            'PID': pid,
+            'GENRE_META': genre_meta,
+            'DATE_META': date_meta,
+            'BODY_HTML': body_html,
+            'AUDIO_URL': _seo_attr(audio_url),
+            'PREV_HTML': prev_html,
+            'NEXT_HTML': next_html,
+        })
+        _atomic_write_text(os.path.join(poem_dir, pid + '.html'), page)
+        items.append((pid, title, date, genre))
+    items_html = ''.join(
+        '<li><a href="poem/' + pid + '.html">' + html_mod.escape(title) + '</a>'
+        '<span class="d">第 ' + pid + ' 首' + (' · ' + html_mod.escape(date) if date else '') + (' · ' + html_mod.escape(genre) if genre else '') + '</span></li>'
+        for pid, title, date, genre in items
+    )
+    index_desc = f'冰雪诗词全部 {len(items)} 首原创诗词目录，涵盖五绝、五律、七绝、七律与各类词牌。'
+    index_canonical = SITE_URL + '/poems.html'
+    index_ld = {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        'name': '全部诗词目录 · ' + SITE_NAME,
+        'url': index_canonical,
+        'description': index_desc,
+        'inLanguage': 'zh-CN',
+        'isPartOf': {'@type': 'WebSite', 'name': SITE_NAME, 'url': SITE_URL + '/'},
+    }
+    index_page = _fill_template(_STATIC_INDEX_TEMPLATE, {
+        'SITE_NAME': SITE_NAME,
+        'DESCRIPTION': _seo_attr(index_desc),
+        'CANONICAL': _seo_attr(index_canonical),
+        'JSONLD': _seo_json_ld(index_ld),
+        'COUNT': str(len(items)),
+        'ITEMS_HTML': items_html,
+    })
+    _atomic_write_text(os.path.join(site_root, 'poems.html'), index_page)
+    lastmod = datetime.now().strftime('%Y-%m-%d')
+    urls = [SITE_URL + '/', SITE_URL + '/poems.html', SITE_URL + '/youxuan.html', SITE_URL + '/player.html']
+    urls += [SITE_URL + '/poem/' + pid + '.html' for pid, _, _, _ in items]
+    x = ['<?xml version="1.0" encoding="UTF-8"?>',
+         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in urls:
+        x.append('  <url><loc>' + html_mod.escape(u, quote=True) + '</loc><lastmod>' + lastmod + '</lastmod></url>')
+    x.append('</urlset>')
+    _atomic_write_text(os.path.join(site_root, 'sitemap.xml'), '\n'.join(x) + '\n')
+    print(f'✅ SEO静态页已生成：{len(items)} 首 -> poem/，poems.html，sitemap.xml')
+    return seo_poems
+
+# ============================================================
 # HTML生成
 # ============================================================
 def generate_html(poems, report_text):
@@ -194,6 +540,62 @@ def generate_html(poems, report_text):
     genres_json = json.dumps(GENRES, ensure_ascii=True)
     themes_json = json.dumps(THEMES, ensure_ascii=True)
     r2_base = R2_BASE
+
+    # ===== 首页 SEO 元数据（meta/canonical/Open Graph/JSON-LD） =====
+    home_seo_desc = f'冰雪诗词数字图书馆，收录冰雪原创诗词{len(poems)}首，涵盖五绝、五律、七绝、七律及各类词牌，支持按体裁、主题、日期与关键词检索，并提供朗诵、赏析与视频。'
+    home_seo_ld = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'WebSite',
+                '@id': SITE_URL + '/#website',
+                'url': SITE_URL + '/',
+                'name': SITE_NAME,
+                'alternateName': '冰雪诗词数字图书馆',
+                'description': home_seo_desc,
+                'inLanguage': 'zh-CN',
+                'publisher': {'@id': SITE_URL + '/#author'},
+            },
+            {
+                '@type': 'Person',
+                '@id': SITE_URL + '/#author',
+                'name': '冰雪',
+                'url': SITE_URL + '/',
+            },
+            {
+                '@type': 'CollectionPage',
+                '@id': SITE_URL + '/#webpage',
+                'url': SITE_URL + '/',
+                'name': '冰雪诗词 · 数字图书馆',
+                'description': home_seo_desc,
+                'inLanguage': 'zh-CN',
+                'isPartOf': {'@id': SITE_URL + '/#website'},
+                'about': {'@id': SITE_URL + '/#author'},
+            },
+        ],
+    }
+    home_seo_head = (
+        '<meta name="description" content="' + _seo_attr(home_seo_desc) + '">\n'
+        '<link rel="canonical" href="' + SITE_URL + '/">\n'
+        '<meta name="robots" content="index,follow">\n'
+        '<meta property="og:type" content="website">\n'
+        '<meta property="og:site_name" content="冰雪诗词">\n'
+        '<meta property="og:title" content="冰雪诗词 · 数字图书馆">\n'
+        '<meta property="og:description" content="' + _seo_attr(home_seo_desc) + '">\n'
+        '<meta property="og:url" content="' + SITE_URL + '/">\n'
+        '<meta property="og:locale" content="zh_CN">\n'
+        '<meta property="og:image" content="' + SITE_URL + '/icon-512.png">\n'
+        '<meta name="twitter:card" content="summary">\n'
+        '<meta name="twitter:title" content="冰雪诗词 · 数字图书馆">\n'
+        '<meta name="twitter:description" content="' + _seo_attr(home_seo_desc) + '">\n'
+        '<script type="application/ld+json">' + _seo_json_ld(home_seo_ld) + '</script>'
+    )
+    home_seo_noscript = (
+        '<noscript>\n<div style="max-width:1000px;margin:10px auto;padding:10px 14px;background:#fffbe6;border:1px solid #e6d8a8;border-radius:6px;font-size:0.9em;">'
+        '<strong>诗词目录：</strong>本站收录冰雪原创诗词 ' + str(len(poems)) + ' 首。'
+        '<a href="poems.html">查看全部诗词目录</a> · <a href="youxuan.html">诗词优选</a> · <a href="player.html">朗诵播放</a>'
+        '</div>\n</noscript>'
+    )
 
     # ===== 新增：读取使用说明（独立生成 manual_escaped） =====
     manual_text = "（暂无使用说明文件，请检查同级目录下的 使用说明.txt）"
@@ -237,6 +639,7 @@ def generate_html(poems, report_text):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
 <title>冰雪诗词 · 数字图书馆</title>
+{home_seo_head}
 <link rel="manifest" href="manifest.json">
 <style>
 * {{ margin: 0; padding: 0; box-sizing: border-box; }}
@@ -1027,9 +1430,10 @@ body {{ font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f
 <div class="header">
   <h1>冰雪诗词 · 数字图书馆</h1>
   <div class="header-info">
-    <p>诗人冰雪，2019年9月至2026年3月创作古典诗词共{len(poems)}首，涵盖五绝、五律、七绝、七律及百余种词牌。<span class="detail-link" onclick="openReport()">... 详情请点击</span></p>
+    <p>诗人冰雪，2019年9月至2026年3月创作古典诗词共{len(poems)}首，涵盖五绝、五律、七绝、七律及百余种词牌。<span class="detail-link" onclick="openReport()">... 详情请点击</span> · <a href="poems.html" style="color:#fdd835;font-weight:bold;text-decoration:none;">诗词目录</a></p>
   </div>
 </div>
+{home_seo_noscript}
 
 <div class="main">
 
@@ -5243,6 +5647,7 @@ window.addEventListener('load', function() {{
     with open(OUTPUT_HTML, 'w', encoding='utf-8') as f:
         f.write(html)
     print(f"✅ 最终版HTML已生成：{OUTPUT_HTML}")
+    generate_static_seo(poems)
     return True
 
 

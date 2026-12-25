@@ -808,11 +808,11 @@ body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0
 <div class="header">
   <h1>冰雪诗词 · 数字图书馆</h1>
   <div class="header-info">
-    <p>诗人冰雪，2019年9月至2026年3月创作古典诗词共2099首，涵盖五绝、五律、七绝、七律及百余种词牌。<span class="detail-link" onclick="openReport()">... 详情请点击</span> · <a href="poems.html" style="color:#fdd835;font-weight:bold;text-decoration:none;">诗词目录</a></p>
+    <p>诗人冰雪，2019年9月至2026年3月创作古典诗词共2099首，涵盖五绝、五律、七绝、七律及百余种词牌。<span class="detail-link" onclick="openReport()">... 详情请点击</span> · <a href="/poems" style="color:#fdd835;font-weight:bold;text-decoration:none;">诗词目录</a></p>
   </div>
 </div>
 <noscript>
-<div style="max-width:1000px;margin:10px auto;padding:10px 14px;background:#fffbe6;border:1px solid #e6d8a8;border-radius:6px;font-size:0.9em;"><strong>诗词目录：</strong>本站收录冰雪原创诗词 2099 首。<a href="poems.html">查看全部诗词目录</a> · <a href="youxuan.html">诗词优选</a> · <a href="player.html">朗诵播放</a></div>
+<div style="max-width:1000px;margin:10px auto;padding:10px 14px;background:#fffbe6;border:1px solid #e6d8a8;border-radius:6px;font-size:0.9em;"><strong>诗词目录：</strong>本站收录冰雪原创诗词 2099 首。<a href="/poems">查看全部诗词目录</a> · <a href="/youxuan">诗词优选</a> · <a href="/player">朗诵播放</a></div>
 </noscript>
 
 <div class="main">
@@ -833,8 +833,8 @@ body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0
     <!--<button onclick="openVideoPlayer('video')">👴👧 爷孙诗语</button>
     <button onclick="openVideoPlayer('fitness')">💪 爷孙健身</button>
     -->
-    <button onclick="window.open('player.html?type=videos', '_blank')">🎬 爷孙诗语</button>
-    <button onclick="window.open('player.html?type=fitness', '_blank')">💪 爷孙健身</button>
+    <button onclick="window.open('/player?type=videos', '_blank')">🎬 爷孙诗语</button>
+    <button onclick="window.open('/player?type=fitness', '_blank')">💪 爷孙健身</button>
     <button onclick="openXianLai()">🎵 闲来听诗</button>
     <button onclick="openAiPoem()">🤖 AI写诗</button>
     <button onclick="exportEditedData()">📤 导出修改</button>
@@ -4637,10 +4637,10 @@ function openManage() {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.valid) {
-            // 保存密码到 sessionStorage，供 manage.html 使用
+            // 保存密码到 sessionStorage，供 manage 使用
             try { sessionStorage.setItem('manage_pwd', pwd); } catch(e) {}
             // 打开独立管理页面
-            window.open('manage.html', '_blank');
+            window.open('/manage', '_blank');
         } else {
             alert("密码错误，无法进入整理工作台。");
         }

@@ -4,6 +4,7 @@
 
 User-agent: *
 Allow: /
+Disallow: /manage
 Disallow: /manage.html
 Disallow: /api/
 
@@ -25,6 +26,7 @@ User-agent: PetalBot
 User-agent: Applebot
 User-agent: DuckDuckBot
 Allow: /
+Disallow: /manage
 Disallow: /manage.html
 Disallow: /api/
 
@@ -32,6 +34,7 @@ Disallow: /api/
 User-agent: OAI-SearchBot
 User-agent: PerplexityBot
 Allow: /
+Disallow: /manage
 Disallow: /manage.html
 Disallow: /api/
 

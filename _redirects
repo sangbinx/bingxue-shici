@@ -1,0 +1,4 @@
+# Cloudflare Pages 默认把 .html 308 到无扩展名路径；百度站长验证要求 .html 原路径 200
+/baidu_verify_codeva-VYkrcJZptW.html /baidu_verify_codeva-VYkrcJZptW 200
+/baidu_verify_codeva-A7l78TTfOd.html /baidu_verify_codeva-A7l78TTfOd 200
+/ByteDanceVerify.html /ByteDanceVerify 200

@@ -355,7 +355,7 @@ footer a{color:#2e7d32;text-decoration:none;margin:0 6px}
 </style>
 </head>
 <body>
-<header class="site-header"><a href="../index.html">冰雪诗词 · 数字图书馆</a></header>
+<header class="site-header"><a href="/">冰雪诗词 · 数字图书馆</a></header>
 <main>
 <article>
 <h1>@@TITLE@@</h1>
@@ -367,7 +367,7 @@ footer a{color:#2e7d32;text-decoration:none;margin:0 6px}
 </article>
 </main>
 <footer>
-<a href="../index.html">返回首页</a>·<a href="../poems.html">全部诗词目录</a>·<a href="../youxuan.html">诗词优选</a>·<a href="../player.html">朗诵播放</a>
+<a href="/">返回首页</a>·<a href="/poems">全部诗词目录</a>·<a href="/youxuan">诗词优选</a>·<a href="/player">朗诵播放</a>
 </footer>
 </body>
 </html>'''
@@ -405,13 +405,13 @@ footer a{color:#2e7d32;text-decoration:none;margin:0 6px}
 </style>
 </head>
 <body>
-<header class="site-header"><a href="index.html">冰雪诗词 · 数字图书馆</a></header>
+<header class="site-header"><a href="/">冰雪诗词 · 数字图书馆</a></header>
 <main>
 <h1>全部诗词目录</h1>
 <p class="intro">冰雪原创诗词 @@COUNT@@ 首，按创作编号排列。点击诗题可打开独立诗页。</p>
 <ul>@@ITEMS_HTML@@</ul>
 </main>
-<footer><a href="index.html">返回首页</a>·<a href="youxuan.html">诗词优选</a>·<a href="player.html">朗诵播放</a></footer>
+<footer><a href="/">返回首页</a>·<a href="/youxuan">诗词优选</a>·<a href="/player">朗诵播放</a></footer>
 </body>
 </html>'''
 
@@ -429,7 +429,7 @@ def generate_static_seo(poems):
         date = p.get('date') or ''
         genre = p.get('genre') or ''
         body = p.get('body') or ''
-        canonical = f'{SITE_URL}/poem/{pid}.html'
+        canonical = f'{SITE_URL}/poem/{pid}'
         flat = ' '.join(ln.strip() for ln in body.splitlines() if ln.strip())
         desc = f'{title}｜{date}｜{flat[:110]}'
         desc = desc[:160]
@@ -450,12 +450,12 @@ def generate_static_seo(poems):
             pp = seo_poems[idx - 1]
             ppid = re.sub(r'\D', '', str(pp.get('poem_id') or ''))
             if ppid:
-                prev_html = '<a href="' + ppid + '.html">上一首：' + html_mod.escape(pp.get('title') or ppid) + '</a>'
+                prev_html = '<a href="/poem/' + ppid + '">上一首：' + html_mod.escape(pp.get('title') or ppid) + '</a>'
         if idx + 1 < len(seo_poems):
             np = seo_poems[idx + 1]
             npid = re.sub(r'\D', '', str(np.get('poem_id') or ''))
             if npid:
-                next_html = '<a href="' + npid + '.html">下一首：' + html_mod.escape(np.get('title') or npid) + '</a>'
+                next_html = '<a href="/poem/' + npid + '">下一首：' + html_mod.escape(np.get('title') or npid) + '</a>'
         audio_url = R2_BASE + '/recite/' + pid + '_poem.mp3'
         ld = {
             '@context': 'https://schema.org',
@@ -491,12 +491,12 @@ def generate_static_seo(poems):
         _atomic_write_text(os.path.join(poem_dir, pid + '.html'), page)
         items.append((pid, title, date, genre))
     items_html = ''.join(
-        '<li><a href="poem/' + pid + '.html">' + html_mod.escape(title) + '</a>'
+        '<li><a href="/poem/' + pid + '">' + html_mod.escape(title) + '</a>'
         '<span class="d">第 ' + pid + ' 首' + (' · ' + html_mod.escape(date) if date else '') + (' · ' + html_mod.escape(genre) if genre else '') + '</span></li>'
         for pid, title, date, genre in items
     )
     index_desc = f'冰雪诗词全部 {len(items)} 首原创诗词目录，涵盖五绝、五律、七绝、七律与各类词牌。'
-    index_canonical = SITE_URL + '/poems.html'
+    index_canonical = SITE_URL + '/poems'
     index_ld = {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
@@ -516,8 +516,8 @@ def generate_static_seo(poems):
     })
     _atomic_write_text(os.path.join(site_root, 'poems.html'), index_page)
     lastmod = datetime.now().strftime('%Y-%m-%d')
-    urls = [SITE_URL + '/', SITE_URL + '/poems.html', SITE_URL + '/youxuan.html', SITE_URL + '/player.html']
-    urls += [SITE_URL + '/poem/' + pid + '.html' for pid, _, _, _ in items]
+    urls = [SITE_URL + '/', SITE_URL + '/poems', SITE_URL + '/youxuan', SITE_URL + '/player']
+    urls += [SITE_URL + '/poem/' + pid for pid, _, _, _ in items]
     x = ['<?xml version="1.0" encoding="UTF-8"?>',
          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
@@ -593,7 +593,7 @@ def generate_html(poems, report_text):
     home_seo_noscript = (
         '<noscript>\n<div style="max-width:1000px;margin:10px auto;padding:10px 14px;background:#fffbe6;border:1px solid #e6d8a8;border-radius:6px;font-size:0.9em;">'
         '<strong>诗词目录：</strong>本站收录冰雪原创诗词 ' + str(len(poems)) + ' 首。'
-        '<a href="poems.html">查看全部诗词目录</a> · <a href="youxuan.html">诗词优选</a> · <a href="player.html">朗诵播放</a>'
+        '<a href="/poems">查看全部诗词目录</a> · <a href="/youxuan">诗词优选</a> · <a href="/player">朗诵播放</a>'
         '</div>\n</noscript>'
     )
 
@@ -1430,7 +1430,7 @@ body {{ font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f
 <div class="header">
   <h1>冰雪诗词 · 数字图书馆</h1>
   <div class="header-info">
-    <p>诗人冰雪，2019年9月至2026年3月创作古典诗词共{len(poems)}首，涵盖五绝、五律、七绝、七律及百余种词牌。<span class="detail-link" onclick="openReport()">... 详情请点击</span> · <a href="poems.html" style="color:#fdd835;font-weight:bold;text-decoration:none;">诗词目录</a></p>
+    <p>诗人冰雪，2019年9月至2026年3月创作古典诗词共{len(poems)}首，涵盖五绝、五律、七绝、七律及百余种词牌。<span class="detail-link" onclick="openReport()">... 详情请点击</span> · <a href="/poems" style="color:#fdd835;font-weight:bold;text-decoration:none;">诗词目录</a></p>
   </div>
 </div>
 {home_seo_noscript}
@@ -1453,8 +1453,8 @@ body {{ font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f
     <!--<button onclick="openVideoPlayer('video')">👴👧 爷孙诗语</button>
     <button onclick="openVideoPlayer('fitness')">💪 爷孙健身</button>
     -->
-    <button onclick="window.open('player.html?type=videos', '_blank')">🎬 爷孙诗语</button>
-    <button onclick="window.open('player.html?type=fitness', '_blank')">💪 爷孙健身</button>
+    <button onclick="window.open('/player?type=videos', '_blank')">🎬 爷孙诗语</button>
+    <button onclick="window.open('/player?type=fitness', '_blank')">💪 爷孙健身</button>
     <button onclick="openXianLai()">🎵 闲来听诗</button>
     <button onclick="openAiPoem()">🤖 AI写诗</button>
     <button onclick="exportEditedData()">📤 导出修改</button>
@@ -5257,10 +5257,10 @@ function openManage() {{
     .then(function(r) {{ return r.json(); }})
     .then(function(data) {{
         if (data.valid) {{
-            // 保存密码到 sessionStorage，供 manage.html 使用
+            // 保存密码到 sessionStorage，供 manage 使用
             try {{ sessionStorage.setItem('manage_pwd', pwd); }} catch(e) {{}}
             // 打开独立管理页面
-            window.open('manage.html', '_blank');
+            window.open('/manage', '_blank');
         }} else {{
             alert("密码错误，无法进入整理工作台。");
         }}

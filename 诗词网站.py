@@ -19,7 +19,10 @@ POEM_FILE = '冰雪诗词_规范格式.txt'
 REPORT_FILE = '冰雪诗词全集_分析评价报告.txt'
 IMAGE_DIR = '冰雪诗词_全部图片'
 OUTPUT_HTML = 'index.html'
-R2_BASE = 'https://pub-1f89bdd823e748d3b468bb1566f0c2a5.r2.dev'
+R2_CUSTOM_BASE = 'https://audio.bingxue2026.com'
+R2_PUBLIC_BASE = 'https://pub-1f89bdd823e748d3b468bb1566f0c2a5.r2.dev'
+R2_BASE = R2_CUSTOM_BASE  # 主通道：自定义域（失败时页面回退公共通道）
+R2_FALLBACK_BASE = R2_PUBLIC_BASE
 R2_ACCESS_KEY_ID = os.environ.get('R2_ACCESS_KEY_ID', '')
 R2_SECRET_ACCESS_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '')
 R2_ENDPOINT_URL = os.environ.get('R2_ENDPOINT_URL', '')
@@ -363,6 +366,10 @@ footer a{color:#2e7d32;text-decoration:none;margin:0 6px}
 <div class="poem-body">@@BODY_HTML@@</div>
 <p class="author">作者：冰雪</p>
 <p class="audio">朗诵音频：<a href="@@AUDIO_URL@@">@@AUDIO_URL@@</a></p>
+<audio controls preload="none" style="width:100%;margin:0 0 18px;">
+<source src="@@AUDIO_URL@@" type="audio/mpeg">
+<source src="@@AUDIO_URL_FALLBACK@@" type="audio/mpeg">
+</audio>
 <nav class="nav">@@PREV_HTML@@@@NEXT_HTML@@</nav>
 </article>
 </main>
@@ -457,6 +464,7 @@ def generate_static_seo(poems):
             if npid:
                 next_html = '<a href="/poem/' + npid + '">下一首：' + html_mod.escape(np.get('title') or npid) + '</a>'
         audio_url = R2_BASE + '/recite/' + pid + '_poem.mp3'
+        audio_url_fallback = R2_PUBLIC_BASE + '/recite/' + pid + '_poem.mp3'
         ld = {
             '@context': 'https://schema.org',
             '@type': 'CreativeWork',
@@ -485,6 +493,7 @@ def generate_static_seo(poems):
             'DATE_META': date_meta,
             'BODY_HTML': body_html,
             'AUDIO_URL': _seo_attr(audio_url),
+            'AUDIO_URL_FALLBACK': _seo_attr(audio_url_fallback),
             'PREV_HTML': prev_html,
             'NEXT_HTML': next_html,
         })
@@ -540,6 +549,7 @@ def generate_html(poems, report_text):
     genres_json = json.dumps(GENRES, ensure_ascii=True)
     themes_json = json.dumps(THEMES, ensure_ascii=True)
     r2_base = R2_BASE
+    r2_fallback_base = R2_FALLBACK_BASE
 
     # ===== 首页 SEO 元数据（meta/canonical/Open Graph/JSON-LD） =====
     home_seo_desc = f'冰雪诗词数字图书馆，收录冰雪原创诗词{len(poems)}首，涵盖五绝、五律、七绝、七律及各类词牌，支持按体裁、主题、日期与关键词检索，并提供朗诵、赏析与视频。'
@@ -1805,11 +1815,41 @@ const POEMS = {poems_json};
 const REPORT_TEXT = {report_escaped};
 const FRIENDLY_LINKS = {links_json};
 const R2_BASE = '{r2_base}';
+const R2_FALLBACK_BASE = '{r2_fallback_base}';
 const GENRES = {genres_json};
 const THEMES = {themes_json};
 const FITNESS_VIDEOS = {fitness_json};
 const VIDEO_FILES = {video_files_json};
 const MANUAL_TEXT = {manual_escaped};
+const R2_BASES = [R2_BASE, R2_FALLBACK_BASE];
+function r2Url(path, baseIndex) {{
+    var base = R2_BASES[baseIndex] || R2_BASE;
+    while (base.charAt(base.length - 1) === '/') base = base.slice(0, -1);
+    path = String(path || '');
+    if (path.indexOf('http://') === 0 || path.indexOf('https://') === 0) return path;
+    return base + (path.charAt(0) === '/' ? path : '/' + path);
+}}
+function r2AltUrl(url) {{
+    if (!url) return '';
+    var primary = R2_BASE, fallback = R2_FALLBACK_BASE;
+    while (primary.charAt(primary.length - 1) === '/') primary = primary.slice(0, -1);
+    while (fallback.charAt(fallback.length - 1) === '/') fallback = fallback.slice(0, -1);
+    if (url.indexOf(primary) === 0) return fallback + url.slice(primary.length);
+    if (url.indexOf(fallback) === 0) return primary + url.slice(fallback.length);
+    return '';
+}}
+function r2AudioUrls(pid, userFirst) {{
+    var paths = [];
+    if (userFirst) paths.push('/recite_user/' + pid + '_poem.mp3');
+    paths.push('/recite/' + pid + '_poem.mp3');
+    var out = [];
+    for (var i = 0; i < R2_BASES.length; i++) {{
+        for (var j = 0; j < paths.length; j++) {{
+            out.push(r2Url(paths[j], i));
+        }}
+    }}
+    return out;
+}}
 // ★★★ 前20种词牌常量（与下拉菜单严格一致） ★★★
 const TOP20 = [
     '踏莎行', '鹧鸪天', '浣溪沙', '临江仙', '蝶恋花',
@@ -3043,10 +3083,9 @@ function recitePoem(poemId) {{
         reciteAudio = null;
     }}
 
-    const poemUrl = R2_BASE + '/recite/' + poemId + '_poem.mp3';
-    const poemUserUrl = R2_BASE + '/recite_user/' + poemId + '_poem.mp3';
-    let reciteTriedUser = false;
-    reciteAudio = new Audio(poemUserUrl);
+    const poemUrls = r2AudioUrls(poemId, true);
+    let reciteUrlIndex = 0;
+    reciteAudio = new Audio(poemUrls[0]);
 
     reciteAudio.ontimeupdate = function() {{
         if (reciteAudio && reciteAudio.duration) {{
@@ -3070,8 +3109,7 @@ function recitePoem(poemId) {{
         document.getElementById('reciteStatus').textContent = '⏳ 加载解析音频...';
         recitePhase = 'loading_analysis';
 
-        const analysisUrl = R2_BASE + '/recite/' + poemId + '_analysis.txt';
-        fetchWithRetry(analysisUrl, {{ cache: 'no-store' }})
+        fetchR2Text('/recite/' + poemId + '_analysis.txt', {{ cache: 'no-store' }})
             .then(function(text) {{
                 document.getElementById('reciteAnalysisText').textContent = text;
                 document.getElementById('reciteAnalysisText').classList.add('show');
@@ -3081,8 +3119,9 @@ function recitePoem(poemId) {{
                 document.getElementById('reciteAnalysisText').classList.add('show');
             }});
 
-        const analysisAudioUrl = R2_BASE + '/recite/' + poemId + '_analysis.mp3';
-        const newAudio = new Audio(analysisAudioUrl);
+        const analysisAudioUrls = [r2Url('/recite/' + poemId + '_analysis.mp3', 0), r2Url('/recite/' + poemId + '_analysis.mp3', 1)];
+        let analysisAudioIndex = 0;
+        const newAudio = new Audio(analysisAudioUrls[0]);
 
         newAudio.ontimeupdate = function() {{
             if (newAudio && newAudio.duration) {{
@@ -3111,6 +3150,12 @@ function recitePoem(poemId) {{
             document.getElementById('reciteProgressFill').style.width = '100%';
         }};
         newAudio.onerror = function() {{
+            if (analysisAudioIndex + 1 < analysisAudioUrls.length) {{
+                analysisAudioIndex++;
+                newAudio.src = analysisAudioUrls[analysisAudioIndex];
+                newAudio.load();
+                return;
+            }}
             recitePhase = 'done';
             document.getElementById('reciteStatus').textContent = '✅ 正文播放完毕（解析音频暂无）';
             document.getElementById('recitePlayBtn').textContent = '▶ 播放';
@@ -3121,17 +3166,16 @@ function recitePoem(poemId) {{
 
     reciteAudio.onerror = function() {{
         if (this !== reciteAudio) return;
-        if (!reciteTriedUser) {{
-            reciteTriedUser = true;
-            document.getElementById('reciteStatus').textContent = '⏳ 加载正文音频...';
-            this.src = poemUrl;
+        if (reciteUrlIndex + 1 < poemUrls.length) {{
+            reciteUrlIndex++;
+            document.getElementById('reciteStatus').textContent = '⏳ 切换线路加载正文音频...';
+            this.src = poemUrls[reciteUrlIndex];
             this.load();
             return;
         }}
         document.getElementById('reciteStatus').textContent = '❌ 正文音频加载失败';
         document.getElementById('recitePlayBtn').textContent = '▶ 播放';
-        const analysisUrl = R2_BASE + '/recite/' + poemId + '_analysis.txt';
-        fetchWithRetry(analysisUrl, {{ cache: 'no-store' }})
+        fetchR2Text('/recite/' + poemId + '_analysis.txt', {{ cache: 'no-store' }})
             .then(function(text) {{
                 document.getElementById('reciteAnalysisText').textContent = text;
                 document.getElementById('reciteAnalysisText').classList.add('show');
@@ -3220,8 +3264,7 @@ function showAnalysis(poemId) {{
     document.getElementById('analysisContent').textContent = '⏳ 加载中...';
     modal.classList.add('active');
 
-    const txtUrl = R2_BASE + '/recite/' + poemId + '_analysis.txt';
-    fetchWithRetry(txtUrl, {{ cache: 'no-store' }})
+    fetchR2Text('/recite/' + poemId + '_analysis.txt', {{ cache: 'no-store' }})
         .then(function(text) {{
             document.getElementById('analysisContent').textContent = text;
         }})
@@ -3312,8 +3355,10 @@ function render(title, poems) {{
             h += '<div class="poem-img-float' + (isSingle ? ' single-img' : '') + '" id="imgs-' + pid + '" style="display:none;">';
             // ★★★ 直接迭代真实文件名列表，不再硬编码 ★★★
             imgFiles.forEach(function(fileName) {{
-                const imgUrl = R2_BASE + '/images/' + pid + '/' + fileName;
-                h += '<img src="' + imgUrl + '" loading="lazy" onerror="hideBrokenImg(this)" alt="配图" onclick="window.open(this.src)">';
+                const imgPath = '/images/' + pid + '/' + fileName;
+                const imgUrl = r2Url(imgPath, 0);
+                const imgFallback = r2Url(imgPath, 1);
+                h += '<img src="' + imgUrl + '" data-fallback="' + imgFallback + '" loading="lazy" onerror="hideBrokenImg(this)" alt="配图" onclick="window.open(this.src)">';
             }});
             h += '</div>';
         }}
@@ -3351,7 +3396,17 @@ function render(title, poems) {{
     }}, 300);
 }}
 
+function retryBrokenImg(img) {{
+    if (!img || img.dataset.fallbackTried === '1') return false;
+    var fallback = img.getAttribute('data-fallback') || '';
+    if (!fallback) return false;
+    img.dataset.fallbackTried = '1';
+    img.src = fallback;
+    return true;
+}}
+
 function hideBrokenImg(img) {{
+    if (retryBrokenImg(img)) return;
     img.style.display = 'none';
 }}
 
@@ -3391,6 +3446,7 @@ function toggleImgs(btn, poemId) {{
                     loadNext(index + 1); // 加载下一张
                 }};
                 img.onerror = function() {{
+                    if (retryBrokenImg(img)) return;
                     loadedCount++;
                     loadNext(index + 1); // 即使失败，也继续下一张
                 }};
@@ -3428,8 +3484,10 @@ function showTodayPoems() {{
             h += '<div class="poem-img-float' + (isSingle ? ' single-img' : '') + '" id="imgs-' + pid + '" style="display:none;">';
             // ★★★ 直接迭代真实文件名列表，不再硬编码 ★★★
             imgFiles.forEach(function(fileName) {{
-                const imgUrl = R2_BASE + '/images/' + pid + '/' + fileName;
-                h += '<img src="' + imgUrl + '" loading="lazy" onerror="hideBrokenImg(this)" alt="配图" onclick="window.open(this.src)">';
+                const imgPath = '/images/' + pid + '/' + fileName;
+                const imgUrl = r2Url(imgPath, 0);
+                const imgFallback = r2Url(imgPath, 1);
+                h += '<img src="' + imgUrl + '" data-fallback="' + imgFallback + '" loading="lazy" onerror="hideBrokenImg(this)" alt="配图" onclick="window.open(this.src)">';
             }});
             h += '</div>';
         }}
@@ -3890,6 +3948,7 @@ let vCurrentInfo = null;
 let vCustomInput = null;
 let vSourceSelect = null;
 let vSourceLabel = null;
+let vCurrentVideoFallbackTried = false;
 
 function initVideoPlayer(source, showSwitch) {{
     vCurrentSource = source || document.getElementById('vSourceSelect').value;
@@ -3956,6 +4015,8 @@ function vPlayCurrent() {{
     const idx = vPlaylist[vCurrentIndex];
     const url = vVideoList[idx];
     if (!url) {{ vCurrentIndex++; vPlayCurrent(); return; }}
+    const fallbackUrl = r2AltUrl(url);
+    vCurrentVideoFallbackTried = false;
     document.getElementById('vPlaceholder').style.display = 'none';
     document.getElementById('vVideoPlayer').style.display = 'block';
     let videoEl = document.getElementById('vVideoPlayer');
@@ -3987,6 +4048,21 @@ function vPlayCurrent() {{
     document.getElementById('vStatusMsg').textContent = '▶ 正在播放第 ' + (idx+1) + ' 号';
     videoEl.onended = function() {{ vCurrentIndex++; vPlayCurrent(); }};
     videoEl.onerror = function() {{
+        if (!vIsPlaying) return;
+        if (!vCurrentVideoFallbackTried && fallbackUrl) {{
+            vCurrentVideoFallbackTried = true;
+            videoEl.src = fallbackUrl;
+            bgEl.src = fallbackUrl;
+            bgEl.currentTime = 0;
+            videoEl.load();
+            var retryPlay = videoEl.play();
+            if (retryPlay && typeof retryPlay.catch === 'function') retryPlay.catch(function() {{}});
+            if (bgEl.play) {{
+                var bgRetry = bgEl.play();
+                if (bgRetry && typeof bgRetry.catch === 'function') bgRetry.catch(function() {{}});
+            }}
+            return;
+        }}
         document.getElementById('vStatusMsg').textContent = '⚠️ 第 ' + (idx+1) + ' 号加载失败，跳过';
         vCurrentIndex++; vPlayCurrent();
     }};
@@ -4412,6 +4488,21 @@ function fetchWithRetry(url, options, retries, timeout) {{
     }});
 }}
 
+// R2 文本：自定义域优先，失败自动回退公共域
+function fetchR2Text(path, options) {{
+    var urls = [r2Url(path, 0), r2Url(path, 1)];
+    var idx = 0;
+    function next() {{
+        if (idx >= urls.length) return Promise.reject(new Error('R2 文本加载失败'));
+        var url = urls[idx++];
+        return fetchWithRetry(url, options || {{ cache: 'no-store' }}, 1, 5000).catch(function(err) {{
+            if (idx < urls.length) return next();
+            throw err;
+        }});
+    }}
+    return next();
+}}
+
 // ============================================================
 // ★★★ 闲来听诗模块 ★★★
 // ============================================================
@@ -4712,9 +4803,8 @@ function xianlaiPlayTrack(index) {{
     if (!poem) {{ xianlaiPlayTrack(index + 1); return; }}
 
     xianlaiIndex = index;
-    var poemUrl = R2_BASE + '/recite/' + poem.poem_id + '_poem.mp3';
-    var poemUserUrl = R2_BASE + '/recite_user/' + poem.poem_id + '_poem.mp3';
-    var analysisUrl = R2_BASE + '/recite/' + poem.poem_id + '_analysis.mp3';
+    var poemUrls = r2AudioUrls(poem.poem_id, true);
+    var analysisUrls = [r2Url('/recite/' + poem.poem_id + '_analysis.mp3', 0), r2Url('/recite/' + poem.poem_id + '_analysis.mp3', 1)];
 
     
     document.getElementById('xianlaiTrackIndex').textContent = (index + 1) + ' / ' + xianlaiPlaylist.length;
@@ -4728,12 +4818,7 @@ function xianlaiPlayTrack(index) {{
         '<div id="xianlaiAnalysisLoading">⏳ 正在加载解析...</div>';
     
     document.getElementById('xianlaiCurrentTitle').textContent = d.title + ' (' + (index + 1) + '/' + xianlaiPlaylist.length + ')';
-    var txtUrl = R2_BASE + '/recite/' + poem.poem_id + '_analysis.txt';
-    fetch(txtUrl)
-        .then(function(res) {{
-            if (!res.ok) throw new Error('not found');
-            return res.text();
-        }})
+    fetchR2Text('/recite/' + poem.poem_id + '_analysis.txt', {{ cache: 'no-store' }})
         .then(function(text) {{
             var el = document.getElementById('xianlaiAnalysisLoading');
             if (el) el.outerHTML = '<div style="margin-top:4px;">' + text + '</div>';
@@ -4754,9 +4839,39 @@ function xianlaiPlayTrack(index) {{
         xianlaiAudio = null;
     }}
 
-    // 播放正文音频
-    var audioPoem = new Audio(poemUserUrl);
-    var xianlaiTriedUser = false;
+    // 播放正文音频（自定义域优先，逐级回退）
+    var audioPoem = new Audio(poemUrls[0]);
+    var xianlaiUrlIndex = 0;
+    function startXianlaiAnalysis() {{
+        var audioAnalysis = new Audio(analysisUrls[0]);
+        var analysisIdx = 0;
+        audioAnalysis.ontimeupdate = function() {{
+            if (audioAnalysis && audioAnalysis.duration) {{
+                document.getElementById('xianlaiCurrentProgress').textContent =
+                    formatTime(audioAnalysis.currentTime) + ' / ' + formatTime(audioAnalysis.duration);
+            }}
+        }};
+        audioAnalysis.oncanplay = function() {{
+            if (!xianlaiIsPlaying) return;
+            audioAnalysis.play();
+            xianlaiAudio = audioAnalysis;
+        }};
+        audioAnalysis.onended = function() {{
+            if (!xianlaiIsPlaying) return;
+            xianlaiPlayTrack(index + 1);
+        }};
+        audioAnalysis.onerror = function() {{
+            if (!xianlaiIsPlaying) return;
+            if (analysisIdx + 1 < analysisUrls.length) {{
+                analysisIdx++;
+                audioAnalysis.src = analysisUrls[analysisIdx];
+                audioAnalysis.load();
+                return;
+            }}
+            xianlaiPlayTrack(index + 1);
+        }};
+        audioAnalysis.load();
+    }}
     audioPoem.ontimeupdate = function() {{
         if (audioPoem && audioPoem.duration) {{
             document.getElementById('xianlaiCurrentProgress').textContent =
@@ -4770,59 +4885,17 @@ function xianlaiPlayTrack(index) {{
     }};
     audioPoem.onended = function() {{
         if (!xianlaiIsPlaying) return;
-        // 正文结束，加载解析音频
-        var audioAnalysis = new Audio(analysisUrl);
-        audioAnalysis.ontimeupdate = function() {{
-            if (audioAnalysis && audioAnalysis.duration) {{
-                document.getElementById('xianlaiCurrentProgress').textContent =
-                    formatTime(audioAnalysis.currentTime) + ' / ' + formatTime(audioAnalysis.duration);
-            }}
-        }};
-        audioAnalysis.oncanplay = function() {{
-            if (!xianlaiIsPlaying) return;
-            audioAnalysis.play();
-            xianlaiAudio = audioAnalysis;
-        }};
-        audioAnalysis.onended = function() {{
-            if (!xianlaiIsPlaying) return;
-            xianlaiPlayTrack(index + 1);
-        }};
-        audioAnalysis.onerror = function() {{
-            if (!xianlaiIsPlaying) return;
-            xianlaiPlayTrack(index + 1);
-        }};
-        audioAnalysis.load();
+        startXianlaiAnalysis();
     }};
     audioPoem.onerror = function() {{
         if (!xianlaiIsPlaying) return;
-        if (!xianlaiTriedUser) {{
-            xianlaiTriedUser = true;
-            audioPoem.src = poemUrl;
+        if (xianlaiUrlIndex + 1 < poemUrls.length) {{
+            xianlaiUrlIndex++;
+            audioPoem.src = poemUrls[xianlaiUrlIndex];
             audioPoem.load();
             return;
         }}
-        // 正文加载失败，尝试直接播放解析
-        var audioAnalysis = new Audio(analysisUrl);
-        audioAnalysis.ontimeupdate = function() {{
-            if (audioAnalysis && audioAnalysis.duration) {{
-                document.getElementById('xianlaiCurrentProgress').textContent =
-                    formatTime(audioAnalysis.currentTime) + ' / ' + formatTime(audioAnalysis.duration);
-            }}
-        }};
-        audioAnalysis.oncanplay = function() {{
-            if (!xianlaiIsPlaying) return;
-            audioAnalysis.play();
-            xianlaiAudio = audioAnalysis;
-        }};
-        audioAnalysis.onended = function() {{
-            if (!xianlaiIsPlaying) return;
-            xianlaiPlayTrack(index + 1);
-        }};
-        audioAnalysis.onerror = function() {{
-            if (!xianlaiIsPlaying) return;
-            xianlaiPlayTrack(index + 1);
-        }};
-        audioAnalysis.load();
+        startXianlaiAnalysis();
     }};
     audioPoem.load();
 }}

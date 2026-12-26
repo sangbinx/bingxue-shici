@@ -176,7 +176,8 @@
 <div class="status" id="status"></div>
 
 <script>
-  var R2_PUBLIC_URL = 'https://pub-1f89bdd823e748d3b468bb1566f0c2a5.r2.dev';
+  var R2_PUBLIC_URL = 'https://audio.bingxue2026.com';
+  var R2_FALLBACK_URL = 'https://pub-1f89bdd823e748d3b468bb1566f0c2a5.r2.dev';
   var FILE_LISTS = {"videos": ["TG-2026-03-14-191913800.mp4", "TG-2026-03-15-201228635.mp4", "TG-2026-03-17-191503328.mp4", "TG-2026-03-18-191352442.mp4", "TG-2026-03-23-200838275.mp4", "TG-2026-03-24-193835525.mp4", "TG-2026-03-26-191558947.mp4", "TG-2026-03-27-205126954.mp4", "TG-2026-03-29-214542936.mp4", "TG-2026-04-04-194214394.mp4", "TG-2026-04-09-193513288.mp4", "TG-2026-04-10-194028392.mp4", "VID_20260420_180633.mp4", "lv_0_20260306130357.mp4", "lv_0_20260313094101.mp4", "lv_0_20260316091948.mp4", "lv_0_20260316164612.mp4", "lv_0_20260317162457.mp4", "lv_0_20260320200115.mp4", "lv_0_20260331204840.mp4", "lv_0_20260401183035.mp4", "lv_0_20260410174617.mp4", "lv_7556144250854051096_20260307072129.mp4", "lv_7557339875649801497_20260306104205.mp4", "lv_7606994262634302744_20260306104611.mp4"], "fitness": ["5c977daf3091320531d2e890d76c03cb.mp4", "754b8a71dfaa0a2383b4883393f43bd0.mp4", "9fa5e3370af2e09a4b63ff0e58bd7ef1.mp4", "VID_20220401_192226.mp4", "VID_20230530_111543.mp4", "VID_20230830_093815.mp4", "VID_20231119_112754(1).mp4", "VID_20231119_113540(1).mp4", "VID_20231119_113800(1).mp4", "VID_20240611_100908.mp4", "VID_20250716_090903.mp4", "VID_20250716_091202.mp4", "VID_20250718_195045.mp4", "VID_20260714_093234.mp4", "VID_20260714_093748.mp4", "a1dd6bdeac9cd32167d9a15040c09748.mp4", "a568feaaae22c0ea19c392b9e2ecfa68.mp4", "a6dd2c3f578ced3ab4485984291ea602.mp4", "ad2f1b0e2997ec41fdd95f50dad108ad.mp4", "b5602a2d46bdf177c2aad7db2eea24a3.mp4", "lv_0_20260711075429.mp4", "lv_0_20260711085848.mp4", "lv_0_20260711091354.mp4", "lv_0_20260711091800.mp4", "lv_0_20260711092333.mp4", "lv_0_20260714095617.mp4", "lv_0_20260714095944.mp4", "lv_0_20260714100126.mp4", "lv_0_20260715175751.mp4", "lv_0_20260715180123.mp4", "lv_0_20260715180353.mp4", "lv_0_20260715181045.mp4", "lv_0_20260715181446.mp4", "lv_0_20260715182005.mp4"]};
   
   var type = new URLSearchParams(window.location.search).get('type') || 'videos';
@@ -188,10 +189,11 @@
   var isStopped = false;
   var isPaused = false;
 
-  function getVideoUrl(number) {
+  function getVideoUrl(number, useFallback) {
     if (number < 1 || number > totalCount) return null;
     var filename = fileList[number - 1];
-    return R2_PUBLIC_URL + '/' + type + '/' + filename;
+    var base = useFallback ? R2_FALLBACK_URL : R2_PUBLIC_URL;
+    return base + '/' + type + '/' + filename;
   }
 
   document.getElementById('pageTitle').textContent = type === 'fitness' ? '💪 爷孙健身' : '🎬 爷孙诗语';
@@ -224,7 +226,20 @@
     currentIndex = index;
     var number = playlist[index];
     var url = getVideoUrl(number);
+    var fallbackUrl = getVideoUrl(number, true);
     var video = document.getElementById('mainVideo');
+    var triedFallback = false;
+    video.onerror = function() {
+      if (isStopped) return;
+      if (!triedFallback && fallbackUrl) {
+        triedFallback = true;
+        video.src = fallbackUrl;
+        video.load();
+        video.play();
+        return;
+      }
+      if (!isStopped) { currentIndex++; playVideo(currentIndex); }
+    };
     video.src = url;
     video.load();
     video.play();

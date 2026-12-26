@@ -11,7 +11,8 @@ import json
 import boto3
 
 # ===== R2 配置（完全沿用主脚本） =====
-R2_BASE = 'https://pub-1f89bdd823e748d3b468bb1566f0c2a5.r2.dev'
+R2_BASE = 'https://audio.bingxue2026.com'
+R2_FALLBACK_BASE = 'https://pub-1f89bdd823e748d3b468bb1566f0c2a5.r2.dev'
 R2_ACCESS_KEY_ID = os.environ.get('R2_ACCESS_KEY_ID', '')
 R2_SECRET_ACCESS_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '')
 R2_ENDPOINT_URL = os.environ.get('R2_ENDPOINT_URL', '')
@@ -131,6 +132,14 @@ def generate_test_html(fitness_files, video_files):
 </div>
 
 <script>
+    // ===== R2 双通道：自定义域优先，失败回退公共域 =====
+    const R2_BASE_URL = '{R2_BASE}';
+    const R2_FALLBACK_URL = '{R2_FALLBACK_BASE}';
+    function r2FallbackUrl(url) {{
+        if (!url) return '';
+        if (url.indexOf(R2_BASE_URL) === 0) return R2_FALLBACK_URL + url.slice(R2_BASE_URL.length);
+        return '';
+    }}
     // ===== 真实数据源 =====
     const DATA_SOURCES = {{ 'fitness': {fitness_json}, 'video': {video_json} }};
 
@@ -209,13 +218,27 @@ def generate_test_html(fitness_files, video_files):
         if (!url) {{ currentIndex++; playCurrent(); return; }}
         placeholder.style.display = 'none';
         videoElement.style.display = 'block';
+        const fallbackUrl = r2FallbackUrl(url);
+        let triedFallback = false;
         videoElement.src = url;
         videoElement.play();
         // ★★★ 核心修改：顶部显示当前编号 ★★★
         updateCurrentInfo(`📌 当前：第 ${{idx+1}} 号， ${{currentIndex+1}}/${{playlist.length}}`);
         statusMsg.textContent = `▶ 正在播放第 ${{idx+1}} 号`;
         videoElement.onended = function() {{ currentIndex++; playCurrent(); }};
-        videoElement.onerror = function() {{ statusMsg.textContent = `⚠️ 第 ${{idx+1}} 号加载失败，跳过`; currentIndex++; playCurrent(); }};
+        videoElement.onerror = function() {{
+            if (!isPlaying) return;
+            if (!triedFallback && fallbackUrl) {{
+                triedFallback = true;
+                videoElement.src = fallbackUrl;
+                videoElement.play();
+                statusMsg.textContent = `▶ 切换备用线路播放第 ${{idx+1}} 号`;
+                return;
+            }}
+            statusMsg.textContent = `⚠️ 第 ${{idx+1}} 号加载失败，跳过`;
+            currentIndex++;
+            playCurrent();
+        }};
     }}
 
     // ===== 各播放模式 =====

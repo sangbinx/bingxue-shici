@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b5e20">
+<title>纳兰词全集 · 冰雪诗词</title>
+<meta name="description" content="冰雪诗词 · 纳兰词全集：收录纳兰性德词作 348 首，共 101 个词牌，按词牌、词题与词句检索。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bingxue2026.com/nalan">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="纳兰词全集 · 冰雪诗词">
+<meta property="og:description" content="冰雪诗词 · 纳兰词全集：收录纳兰性德词作 348 首，共 101 个词牌，按词牌、词题与词句检索。">
+<meta property="og:url" content="https://bingxue2026.com/nalan">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://bingxue2026.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="纳兰词全集 · 冰雪诗词">
+<meta name="twitter:description" content="冰雪诗词 · 纳兰词全集：收录纳兰性德词作 348 首，共 101 个词牌，按词牌、词题与词句检索。">
+<link rel="icon" type="image/svg+xml" href="assets/seal.svg">
+<link rel="stylesheet" href="assets/nalan.css?v=1">
+<link rel="stylesheet" href="assets/mobile-enhance.css?v=1">
+</head>
+<body>
+<header class="nl-header">
+  <div class="nl-header-inner">
+    <a class="nl-brand" href="./index.html" aria-label="回到冰雪诗词首页">
+      <img src="assets/seal.svg" alt="">
+      <span class="nl-brand-text"><strong>冰雪诗词</strong><small>纳兰词全集</small></span>
+    </a>
+    <a class="nl-back" href="./index.html#services">← 返回诗词探索</a>
+  </div>
+</header>
+
+<main class="nl-main">
+  <section class="nl-hero">
+    <div class="nl-wrap">
+      <div class="nl-kicker">QING LYRIC · 纳兰词全集</div>
+      <h1>纳兰词全集</h1>
+      <p class="nl-lead">一部可以按词牌、词题与词句检索的纳兰词全集。收录 <strong>348</strong> 首，出自清代词人纳兰性德之手，共 <strong>101</strong> 个词牌，长调小令皆可细读。</p>
+    </div>
+  </section>
+
+  <section class="nl-panel-wrap">
+    <div class="nl-wrap">
+      <div class="nl-panel">
+        <div class="nl-search-row">
+          <div class="nl-search-box">
+            <span class="nl-search-icon" aria-hidden="true">⌕</span>
+            <input id="nlSearch" type="search" autocomplete="off" spellcheck="false" placeholder="按词号 1–348、词牌、词题或词句搜索，如：001、浣溪沙、木兰花、人生若只如初见" aria-label="搜索纳兰词">
+          </div>
+          <button type="button" class="nl-random-btn" id="nlRandomBtn">随便读一首</button>
+        </div>
+
+        <div class="nl-filter-row nl-tune-row">
+          <span class="nl-filter-label">词牌</span>
+          <div class="nl-chips nl-tune-chips" id="nlTuneChips"></div>
+          <button type="button" class="nl-more-authors" id="nlAllTunesBtn" aria-expanded="false">全部词牌（101）</button>
+        </div>
+        <div class="nl-author-index" id="nlTuneIndex" hidden></div>
+
+        <div class="nl-filter-row nl-author-row" hidden>
+          <span class="nl-filter-label">词人</span>
+          <div class="nl-chips nl-author-chips" id="nlAuthorChips"></div>
+          <button type="button" class="nl-more-authors" id="nlAllAuthorsBtn" aria-expanded="false">全部词人（1）</button>
+        </div>
+        <div class="nl-author-index" id="nlAuthorIndex" hidden></div>
+
+        <div class="nl-toolbar">
+          <span class="nl-found" id="nlFound">共 348 首</span>
+          <label class="nl-sort-label">排序
+            <select id="nlSort" aria-label="排序方式">
+              <option value="id">词号顺序</option>
+              <option value="title">词牌顺序</option>
+            </select>
+          </label>
+          <button type="button" class="nl-fav-chip" id="nlFavChip">我的收藏 <span id="nlFavCount">0</span></button>
+        </div>
+        <div class="nl-active" id="nlActive" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="nl-list-section">
+    <div class="nl-wrap">
+      <div class="nl-grid" id="nlGrid"></div>
+      <div class="nl-empty" id="nlEmpty" hidden>
+        <strong>没有找到相应的纳兰词</strong>
+        <span>换个关键词，或点「清除筛选」重新看看全部 348 首。</span>
+        <button type="button" class="nl-clear-btn" id="nlEmptyClear">清除筛选</button>
+      </div>
+      <div class="nl-more-wrap">
+        <button type="button" class="nl-load-more" id="nlLoadMore" hidden>再显示 24 首</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="nl-footer">
+  <div class="nl-wrap">
+    <div>冰雪诗词 · 纳兰词全集数字读本</div>
+    <div class="nl-footer-sub">词作原文来自工作区《纳兰词全集.txt》（共 348 首），保留原文字形，未作改写；赏析内容已全部上线（共 348 首）。</div>
+  </div>
+</footer>
+
+<div class="nl-modal-root" id="nlDetail" hidden>
+  <div class="nl-modal-backdrop" data-nl-close></div>
+  <div class="nl-modal" role="dialog" aria-modal="true" aria-labelledby="nlDetailTitle">
+    <button type="button" class="nl-modal-close" data-nl-close aria-label="关闭">✕</button>
+    <div class="nl-modal-scroll" id="nlDetailBody"></div>
+  </div>
+</div>
+
+<div class="nl-modal-root" id="nlAnalysis" hidden>
+  <div class="nl-modal-backdrop" data-nl-analysis-close></div>
+  <div class="nl-modal nl-analysis-modal" role="dialog" aria-modal="true" aria-labelledby="nlAnalysisTitle">
+    <button type="button" class="nl-modal-close" data-nl-analysis-close aria-label="关闭">✕</button>
+    <div class="nl-modal-scroll" id="nlAnalysisBody"></div>
+  </div>
+</div>
+
+<div class="nl-toast" id="nlToast" role="status" aria-live="polite"></div>
+
+<script src="data/nalan.js"></script>
+<script src="data/nalan_analysis.js?v=2"></script>
+<script src="assets/nalan.js?v=1"></script>
+<script src="data/media_index.js?v=1"></script>
+<script src="assets/mobile-enhance.js?v=1"></script>
+<script src="assets/page-stats.js?v=1"></script>
+</body>
+</html>

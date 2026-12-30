@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="冰雪">
+  <defs>
+    <linearGradient id="sealBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c74637"/>
+      <stop offset="1" stop-color="#9c2a21"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="476" height="476" rx="94" fill="#fbf7ee"/>
+  <rect x="48" y="48" width="416" height="416" rx="64" fill="url(#sealBg)" stroke="#c9a65d" stroke-width="10"/>
+  <rect x="76" y="76" width="360" height="360" rx="42" fill="none" stroke="#f4dfbd" stroke-opacity=".45" stroke-width="4"/>
+  <text x="256" y="226" text-anchor="middle" font-family="KaiTi, STKaiti, SimSun, serif" font-size="170" fill="#fff8ec">冰</text>
+  <text x="256" y="414" text-anchor="middle" font-family="KaiTi, STKaiti, SimSun, serif" font-size="170" fill="#fff8ec">雪</text>
+</svg>

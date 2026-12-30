@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b5e20">
+<title>元明清诗词 · 冰雪诗词</title>
+<meta name="description" content="冰雪诗词 · 元明清诗词：收录元代 8289 首、明代 10084 首、清代 5293 首，合计 23666 首，164 位作者，按朝代与作者目录检索，保留各朝代原编号。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bingxue2026.com/yuanmingqing">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="元明清诗词 · 冰雪诗词">
+<meta property="og:description" content="冰雪诗词 · 元明清诗词：收录元代 8289 首、明代 10084 首、清代 5293 首，合计 23666 首，164 位作者，按朝代与作者目录检索，保留各朝代原编号。">
+<meta property="og:url" content="https://bingxue2026.com/yuanmingqing">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://bingxue2026.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="元明清诗词 · 冰雪诗词">
+<meta name="twitter:description" content="冰雪诗词 · 元明清诗词：收录元代 8289 首、明代 10084 首、清代 5293 首，合计 23666 首，164 位作者，按朝代与作者目录检索，保留各朝代原编号。">
+<link rel="icon" type="image/svg+xml" href="assets/seal.svg">
+<link rel="stylesheet" href="assets/yuanmingqing.css?v=1">
+<link rel="stylesheet" href="assets/mobile-enhance.css?v=1">
+</head>
+<body>
+<header class="ymq-header">
+  <div class="ymq-header-inner">
+    <a class="ymq-brand" href="./index.html" aria-label="回到冰雪诗词首页">
+      <img src="assets/seal.svg" alt="">
+      <span class="ymq-brand-text"><strong>冰雪诗词</strong><small>元明清诗词</small></span>
+    </a>
+    <a class="ymq-back" href="./index.html#services">← 返回诗词探索</a>
+  </div>
+</header>
+
+<main class="ymq-main">
+  <section class="ymq-hero">
+    <div class="ymq-wrap">
+      <div class="ymq-kicker">YUAN · MING · QING POETRY · 元明清诗词全集</div>
+      <h1>元明清诗词</h1>
+      <p class="ymq-lead">收录元、明、清三代诗词共 <strong>23666</strong> 首，跨 <strong>3</strong> 个朝代、<strong>164</strong> 位作者（纳兰性德另设纳兰词专页）。按朝代与作者目录检索，保留各朝代原书编号，可读全文、收藏与查看同时代同作者作品。</p>
+    </div>
+  </section>
+
+  <section class="ymq-panel-wrap">
+    <div class="ymq-wrap">
+      <div class="ymq-panel">
+        <div class="ymq-search-row">
+          <div class="ymq-search-box">
+            <span class="ymq-search-icon" aria-hidden="true">⌕</span>
+            <input id="ymqSearch" type="search" autocomplete="off" spellcheck="false" placeholder="按朝代、序号、题目、作者或诗句搜索，如：清 001、顾炎武、元好问、己亥杂诗" aria-label="搜索元明清诗词">
+          </div>
+        </div>
+
+        <div class="ymq-filter-row">
+          <span class="ymq-filter-label">体裁</span>
+          <div class="ymq-chips" id="ymqGenreChips"></div>
+        </div>
+
+        <div class="ymq-dir-head">
+          <strong>朝代目录</strong>
+          <span>先选朝代，再按作者浏览</span>
+        </div>
+        <div class="ymq-era-grid" id="ymqEraGrid"></div>
+        <div class="ymq-author-panel" id="ymqAuthorPanel" hidden>
+          <div class="ymq-author-head" id="ymqAuthorHead"></div>
+          <div class="ymq-author-grid" id="ymqAuthorGrid"></div>
+        </div>
+
+        <div class="ymq-toolbar">
+          <span class="ymq-found" id="ymqFound">共 23666 首</span>
+          <button type="button" class="ymq-fav-chip" id="ymqFavChip">我的收藏 <span id="ymqFavCount">0</span></button>
+        </div>
+        <div class="ymq-active" id="ymqActive" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ymq-list-section">
+    <div class="ymq-wrap">
+      <div class="ymq-list" id="ymqList"></div>
+      <div class="ymq-empty" id="ymqEmpty" hidden>
+        <strong>没有找到相应的元明清诗词</strong>
+        <span>换个关键词，或清除筛选后重新查看全部 23666 首。</span>
+        <button type="button" class="ymq-clear-btn" id="ymqEmptyClear">清除筛选</button>
+      </div>
+      <div class="ymq-more-wrap">
+        <button type="button" class="ymq-load-more" id="ymqLoadMore" hidden>再看 60 首</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ymq-footer">
+  <div class="ymq-wrap">
+    <div>冰雪诗词 · 元明清诗词数字读本</div>
+    <div class="ymq-footer-sub">原文来自《元代诗词全集.txt》（8289 首）、《明代诗词全集.txt》（10084 首）、《清代诗词全集.txt》（5293 首），合计 23666 首（诗 19808 · 词 3858）。本页为总目录式检索页，不做逐首赏析与音频，保留各朝代原编号。</div>
+  </div>
+</footer>
+
+<div class="ymq-modal-root" id="ymqDetail" hidden>
+  <div class="ymq-modal-backdrop" data-ymq-close></div>
+  <div class="ymq-modal" role="dialog" aria-modal="true" aria-labelledby="ymqDetailTitle">
+    <button type="button" class="ymq-modal-close" data-ymq-close aria-label="关闭">✕</button>
+    <div class="ymq-modal-scroll" id="ymqDetailBody"></div>
+  </div>
+</div>
+
+<div class="ymq-toast" id="ymqToast" role="status" aria-live="polite"></div>
+
+<script src="data/yuandai.js"></script>
+<script src="data/mingdai.js"></script>
+<script src="data/qingdai.js"></script>
+<script src="assets/yuanmingqing.js?v=1"></script>
+<script src="data/media_index.js?v=1"></script>
+<script src="assets/mobile-enhance.js?v=1"></script>
+<script src="assets/page-stats.js?v=1"></script>
+</body>
+</html>

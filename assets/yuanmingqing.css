@@ -1,0 +1,220 @@
+ :root{
+  --green:#1b5e20;--green2:#2e7d32;--ink:#1f2a24;--muted:#5f6d64;
+  --line:rgba(31,51,39,.12);--bg:#fbfcfa;--card:#ffffff;
+  --sans:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  --serif:"Songti SC","STSong","SimSun",serif;
+  --kai:"KaiTi","STKaiti","KaiTi_GB2312",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:
+  radial-gradient(circle at 12% 0%,rgba(255,224,230,.5),transparent 34%),
+  radial-gradient(circle at 88% 8%,rgba(214,235,255,.55),transparent 32%),
+  linear-gradient(180deg,#fbfdf9 0%,#f6fbf6 40%,#fbfbf6 100%);
+  min-height:100vh;}
+body.ymq-modal-open{overflow:hidden}
+button{font-family:inherit}
+.ymq-wrap{width:min(1200px,100%);margin:0 auto;padding:0 20px}
+
+/* header */
+.ymq-header{position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#2e7d32,#1b5e20);color:#fff;box-shadow:0 6px 24px rgba(27,94,32,.18)}
+.ymq-header-inner{width:min(1200px,100%);margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(10px + env(safe-area-inset-top))}
+.ymq-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;min-width:0}
+.ymq-brand img{width:40px;height:40px;border-radius:10px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.ymq-brand-text{display:flex;flex-direction:column;line-height:1.18;min-width:0}
+.ymq-brand-text strong{font-size:20px;letter-spacing:.06em;white-space:nowrap}
+.ymq-brand-text small{font-size:11px;opacity:.88;letter-spacing:.08em;white-space:nowrap}
+.ymq-back{flex:none;display:inline-flex;align-items:center;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.12);white-space:nowrap}
+.ymq-back:hover{background:rgba(255,255,255,.22)}
+
+/* hero */
+.ymq-hero{padding:34px 0 22px;text-align:center}
+.ymq-kicker{font-size:12px;letter-spacing:.2em;font-weight:800;color:#1e63c6;margin-bottom:10px}
+.ymq-hero h1{margin:0 0 10px;font-family:var(--serif);font-size:clamp(34px,6vw,58px);letter-spacing:.12em;color:#1b5e20;line-height:1.15}
+.ymq-lead{max-width:780px;margin:0 auto;font-size:15px;line-height:1.9;color:var(--muted)}
+.ymq-lead strong{color:#b23a2e}
+.ymq-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.ymq-stat{padding:6px 13px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;color:#42524a;box-shadow:0 2px 8px rgba(31,51,39,.04)}
+.ymq-stat b{color:#1b5e20;margin-right:2px}
+
+/* panel */
+.ymq-panel-wrap{padding:6px 0 8px}
+.ymq-panel{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(31,51,39,.07)}
+.ymq-search-row{display:flex;gap:10px;align-items:center}
+.ymq-search-box{position:relative;flex:1;min-width:0}
+.ymq-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:20px;color:#2f6fd0;pointer-events:none}
+#ymqSearch{width:100%;height:46px;border-radius:14px;border:1.5px solid rgba(47,111,208,.35);background:#f8fbff;padding:0 16px 0 42px;font-size:15px;color:var(--ink);outline:none}
+#ymqSearch:focus{border-color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.12)}
+.ymq-filter-row{display:flex;align-items:flex-start;gap:10px;margin-top:14px}
+.ymq-filter-label{flex:none;font-size:13px;font-weight:800;color:#44554b;padding-top:7px;width:34px}
+.ymq-chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.ymq-chip{border:1px solid var(--line);background:#fff;color:#405147;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;line-height:1.2;white-space:nowrap;transition:all .15s}
+.ymq-chip:hover{border-color:rgba(47,111,208,.45);color:#1e5fbe}
+.ymq-chip.is-active{background:#1f7a49;border-color:#1f7a49;color:#fff;box-shadow:0 3px 8px rgba(31,122,73,.2)}
+.ymq-chip small{opacity:.72;margin-left:3px;font-size:11px}
+.ymq-dir-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.ymq-dir-head strong{font-size:14px;color:#2f3d34}
+.ymq-dir-head span{font-size:12px;color:#88958c}
+.ymq-author-row{flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.ymq-author-chips{flex:1}
+.ymq-more-authors{flex:none;border:1px dashed rgba(47,111,208,.5);background:#f5f9ff;color:#1e5fbe;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;white-space:nowrap}
+.ymq-more-authors::after{content:" ▾"}
+.ymq-more-authors[aria-expanded="true"]::after{content:" ▴"}
+.ymq-author-index{margin-top:12px;padding:12px;border-radius:16px;background:#f7faf7;border:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:6px;max-height:280px;overflow:auto}
+.ymq-author-item{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid transparent;background:#fff;border-radius:10px;padding:7px 9px;font-size:13px;color:#33443a;cursor:pointer;text-align:left}
+.ymq-author-item:hover{border-color:rgba(47,111,208,.35);background:#f5f9ff}
+.ymq-author-item.is-active{background:#eaf4ff;border-color:#2f6fd0;color:#144fae;font-weight:700}
+.ymq-author-item small{color:#87948c;font-weight:400;flex:none}
+.ymq-toolbar{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);flex-wrap:wrap}
+.ymq-found{margin-right:auto;font-size:13px;color:#4b5b51;font-weight:700}
+.ymq-found b{color:#b23a2e}
+.ymq-fav-chip{border:1px solid rgba(193,72,96,.32);background:#fff5f7;color:#b23a4e;border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.ymq-fav-chip.is-active{background:#c14860;border-color:#c14860;color:#fff}
+.ymq-fav-chip span{display:inline-block;min-width:15px;text-align:center;font-weight:700}
+.ymq-active{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:#6b786f}
+.ymq-pill{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border-radius:999px;background:#fff7e8;border:1px solid #eed8a8;color:#795616;font-size:12px;word-break:break-word}
+.ymq-pill button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:13px;padding:0;line-height:1}
+.ymq-clear-link{border:0;background:transparent;color:#1e5fbe;cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
+
+/* list */
+.ymq-list-section{padding:18px 0 40px}
+.ymq-list{display:flex;flex-direction:column;gap:10px}
+.ymq-item{--accent:#1f8a55;--tint:#eef8f1;display:flex;align-items:stretch;background:linear-gradient(100deg,#fff 0%,#fff 72%,var(--tint) 100%);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;box-shadow:0 4px 14px rgba(31,51,39,.04);overflow:hidden}
+.ymq-item[data-genre="词"]{--accent:#a33b5a;--tint:#fff2f5}
+.ymq-item:hover{box-shadow:0 10px 24px rgba(31,51,39,.09)}
+.ymq-item-main{flex:1;min-width:0;display:flex;align-items:flex-start;gap:14px;border:0;background:transparent;text-align:left;cursor:pointer;padding:14px 6px 14px 16px;color:inherit}
+.ymq-no{flex:none;width:46px;font-size:12px;font-weight:700;color:#8c9991;letter-spacing:.04em;padding-top:4px}
+.ymq-item-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.ymq-item-title{font-family:var(--serif);font-size:19px;line-height:1.4;color:#1e2b23;font-weight:700;letter-spacing:.02em}
+.ymq-item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:#63746a}
+.ymq-item-author{color:#33443a;font-weight:700}
+.ymq-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);font-size:11.5px;font-weight:700;white-space:nowrap}
+.ymq-item-excerpt{font-family:var(--kai);font-size:15px;line-height:1.7;color:#4b5b51;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ymq-fav{flex:none;width:48px;border:0;background:transparent;font-size:19px;color:#b7c1ba;cursor:pointer;padding:0}
+.ymq-fav.is-on{color:#d23a56}
+.ymq-empty{text-align:center;padding:52px 20px;border:1px dashed var(--line);border-radius:20px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+.ymq-empty strong{color:var(--ink);font-size:17px}
+.ymq-clear-btn,.ymq-load-more{border:1px solid rgba(31,122,73,.35);background:#fff;color:#1b6b43;border-radius:999px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer}
+.ymq-clear-btn:hover,.ymq-load-more:hover{background:#eef8f1}
+.ymq-more-wrap{display:flex;justify-content:center;margin-top:22px}
+
+/* modal */
+.ymq-modal-root{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px}
+.ymq-modal-backdrop{position:absolute;inset:0;background:rgba(24,36,29,.55);backdrop-filter:blur(3px)}
+.ymq-modal{position:relative;width:min(720px,100%);max-height:88dvh;background:#fff;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column}
+.ymq-modal-close{position:absolute;right:12px;top:12px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#4b5b51;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.ymq-modal-scroll{overflow:auto;padding:26px 28px 22px}
+.ymq-detail-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:#7c8a82;margin-bottom:8px}
+.ymq-detail-title{margin:0 0 6px;font-family:var(--serif);font-size:clamp(24px,4vw,32px);line-height:1.35;color:#1e2b23;padding-right:32px}
+.ymq-detail-author{font-size:13px;color:#63746a;margin-bottom:16px}
+.ymq-detail-author b{color:#a33b5a}
+.ymq-detail-body{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;font-family:var(--kai);font-size:18px;line-height:2;color:#28362c}
+.ymq-detail-body p{margin:0}
+.ymq-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.ymq-act{border:1px solid rgba(31,122,73,.35);background:#fff;color:#1b6b43;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.ymq-act-copy{background:#1f7a49;border-color:#1f7a49;color:#fff}
+.ymq-act-fav{color:#b23a4e;border-color:rgba(193,72,96,.35)}
+.ymq-act-fav.is-on{background:#c14860;border-color:#c14860;color:#fff}
+.ymq-same{border-top:1px dashed var(--line);padding-top:14px;margin-top:4px}
+.ymq-same h3{margin:0 0 10px;font-size:14px;color:#2f3d34}
+.ymq-same h3 small{font-weight:400;color:#8c9991;margin-left:4px;font-size:12px}
+.ymq-same-list{display:flex;flex-direction:column;gap:6px}
+.ymq-same-item{display:flex;align-items:baseline;gap:10px;width:100%;border:1px solid var(--line);background:#fbfdfb;border-radius:10px;padding:8px 10px;font-size:13px;color:#33443a;text-align:left;cursor:pointer}
+.ymq-same-item span{color:#8c9991;font-size:11px;flex:none}
+.ymq-same-item:hover{border-color:rgba(47,111,208,.4);color:#1e5fbe}
+.ymq-more-works{margin-top:8px;border:0;background:transparent;color:#1e5fbe;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+.ymq-detail-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.ymq-nav-btn{border:1px solid var(--line);background:#fff;color:#33443a;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.ymq-nav-btn:hover:not([disabled]){border-color:#2f6fd0;color:#1e5fbe}
+.ymq-nav-btn[disabled]{opacity:.4;cursor:default}
+.ymq-page-info{font-size:12px;color:#8c9991}
+
+/* footer & toast */
+.ymq-footer{padding:20px 0 34px;text-align:center;font-size:12px;color:#8c9991;line-height:1.8;border-top:1px solid var(--line);margin-top:10px}
+.ymq-footer-sub{max-width:820px;margin:2px auto 0}
+.ymq-toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,12px);z-index:200;background:rgba(26,40,31,.9);color:#fff;border-radius:999px;padding:9px 18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 40px);text-align:center}
+.ymq-toast.is-show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:760px){
+  .ymq-wrap{padding:0 14px}
+  .ymq-header-inner{padding:9px 14px;padding-top:calc(9px + env(safe-area-inset-top))}
+  .ymq-brand img{width:36px;height:36px}
+  .ymq-brand-text strong{font-size:18px}
+  .ymq-back{padding:6px 11px;font-size:12px}
+  .ymq-hero{padding:26px 0 16px}
+  .ymq-lead{font-size:14px;line-height:1.8;padding:0 4px}
+  .ymq-panel{padding:14px;border-radius:18px}
+  #ymqSearch{font-size:14px;padding-left:38px}
+  .ymq-search-icon{left:12px;font-size:18px}
+  .ymq-filter-row{gap:8px}
+  .ymq-filter-label{width:30px;padding-top:6px;font-size:12px}
+  .ymq-chip{padding:6px 11px;font-size:12px}
+  .ymq-author-row .ymq-more-authors{margin-left:38px}
+  .ymq-author-index{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;max-height:240px}
+  .ymq-author-item{font-size:12px;padding:7px 8px;min-width:0}
+  .ymq-author-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ymq-toolbar{gap:8px}
+  .ymq-item-main{gap:10px;padding:12px 4px 12px 12px}
+  .ymq-no{width:38px;font-size:11px}
+  .ymq-item-title{font-size:17px}
+  .ymq-item-excerpt{font-size:14px}
+  .ymq-fav{width:42px;font-size:18px}
+  .ymq-modal-root{padding:0;place-items:end center}
+  .ymq-modal{width:100%;max-height:92dvh;border-radius:22px 22px 0 0}
+  .ymq-modal-scroll{padding:22px 18px calc(20px + env(safe-area-inset-bottom))}
+  .ymq-detail-body{font-size:17px;line-height:1.95;padding:14px 0}
+  .ymq-detail-title{font-size:26px}
+  .ymq-detail-actions{gap:8px}
+  .ymq-act{padding:8px 14px;font-size:12.5px}
+  .ymq-toast{bottom:20px}
+}
+[hidden]{display:none!important}
+
+/* Yuan Ming Qing era catalog */
+.ymq-era-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.ymq-era-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s,background .15s;color:var(--ink)}
+.ymq-era-card:hover{border-color:rgba(47,111,208,.45);box-shadow:0 6px 16px rgba(31,51,39,.07)}
+.ymq-era-card.is-active{background:linear-gradient(135deg,#1f7a49,#2e7d32);border-color:#1f7a49;color:#fff;box-shadow:0 5px 14px rgba(31,122,73,.22)}
+.ymq-era-name{font-family:var(--serif);font-size:18px;font-weight:700;line-height:1.3}
+.ymq-era-meta{font-size:12px;color:#6b786f}
+.ymq-era-card.is-active .ymq-era-meta{color:rgba(255,255,255,.86)}
+.ymq-era-all{background:#f7faf7}
+.ymq-era-all.is-active{background:linear-gradient(135deg,#1f7a49,#2e7d32)}
+.ymq-author-panel{margin-top:12px;padding:12px;background:#f7faf7;border:1px solid var(--line);border-radius:16px}
+.ymq-author-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.ymq-author-head strong{font-size:14px;color:#2f3d34}
+.ymq-author-head span{font-size:12px;color:#88958c}
+.ymq-author-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:6px;max-height:260px;overflow:auto}
+.ymq-author-item{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid transparent;background:#fff;border-radius:10px;padding:7px 9px;font-size:13px;color:#33443a;cursor:pointer;text-align:left;min-width:0}
+.ymq-author-item:hover{border-color:rgba(47,111,208,.35);background:#f5f9ff}
+.ymq-author-item.is-active{background:#eaf4ff;border-color:#2f6fd0;color:#144fae;font-weight:700}
+.ymq-author-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ymq-author-item small{color:#87948c;font-weight:400;flex:none}
+.ymq-item-era{font-size:11.5px;color:#7a877f;padding:1px 6px;border-radius:999px;background:#f3f7f3;border:1px solid var(--line)}
+.ymq-item[data-era="先秦"]{--accent:#8a6a1f;--tint:#fbf5e6}
+.ymq-item[data-era="两汉"]{--accent:#9a4a2f;--tint:#fdf1ea}
+.ymq-item[data-era="魏晋"]{--accent:#4e5fa8;--tint:#eef1fc}
+.ymq-item[data-era="南北朝"]{--accent:#a33b5a;--tint:#fff2f5}
+.ymq-item[data-era="隋"]{--accent:#2e7d63;--tint:#edf8f3}
+@media (max-width:760px){
+  .ymq-era-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ymq-era-card{padding:10px 11px}
+  .ymq-era-name{font-size:16px}
+  .ymq-author-panel{padding:10px}
+  .ymq-author-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:220px}
+  .ymq-author-item{font-size:12px;padding:7px 8px}
+}
+
+/* Yuan Ming Qing specifics */
+.ymq-detail-meta{flex-wrap:wrap}
+.ymq-tag{background:var(--tint,#eef8f1);color:var(--accent,#1f7a49);border-color:color-mix(in srgb,var(--accent,#1f7a49) 25%,transparent)}
+.ymq-item[data-era="元代"]{--accent:#8a6a1f;--tint:#fbf5e6}
+.ymq-item[data-era="明代"]{--accent:#2f5f9f;--tint:#eef4fc}
+.ymq-item[data-era="清代"]{--accent:#1f8a55;--tint:#eef8f1}
+.ymq-item[data-genre="词"] .ymq-tag{background:#fff2f5;color:#a33b5a;border-color:rgba(163,59,90,.25)}
+.ymq-detail-meta .ymq-tag[data-era="元代"]{background:#fbf5e6;color:#8a6a1f;border-color:rgba(138,106,31,.25)}
+.ymq-detail-meta .ymq-tag[data-era="明代"]{background:#eef4fc;color:#2f5f9f;border-color:rgba(47,95,159,.25)}
+.ymq-detail-meta .ymq-tag[data-era="清代"]{background:#eef8f1;color:#1f8a55;border-color:rgba(31,138,85,.25)}
+.ymq-detail-meta .ymq-tag[data-genre="词"]{background:#fff2f5;color:#a33b5a;border-color:rgba(163,59,90,.25)}
+.ymq-no{width:48px}
+@media (max-width:760px){.ymq-no{width:42px;font-size:10.5px}}

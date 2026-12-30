@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b5e20">
+<title>毛泽东诗词全集 · 冰雪诗词</title>
+<meta name="description" content="冰雪诗词 · 毛泽东诗词全集：收录 74 题 78 首，按诗体、诗号、题目与诗句检索。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bingxue2026.com/mao">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="毛泽东诗词全集 · 冰雪诗词">
+<meta property="og:description" content="冰雪诗词 · 毛泽东诗词全集：收录 74 题 78 首，按诗体、诗号、题目与诗句检索。">
+<meta property="og:url" content="https://bingxue2026.com/mao">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://bingxue2026.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="毛泽东诗词全集 · 冰雪诗词">
+<meta name="twitter:description" content="冰雪诗词 · 毛泽东诗词全集：收录 74 题 78 首，按诗体、诗号、题目与诗句检索。">
+<link rel="icon" type="image/svg+xml" href="assets/seal.svg">
+<link rel="stylesheet" href="assets/mao.css?v=1">
+<link rel="stylesheet" href="assets/mobile-enhance.css?v=1">
+</head>
+<body>
+<header class="ms-header">
+  <div class="ms-header-inner">
+    <a class="ms-brand" href="./index.html" aria-label="回到冰雪诗词首页">
+      <img src="assets/seal.svg" alt="">
+      <span class="ms-brand-text"><strong>冰雪诗词</strong><small>毛泽东诗词全集</small></span>
+    </a>
+    <a class="ms-back" href="./index.html#services">← 返回诗词探索</a>
+  </div>
+</header>
+
+<main class="ms-main">
+  <section class="ms-hero">
+    <div class="ms-wrap">
+      <div class="ms-kicker">MAO POETRY · 毛泽东诗词全集</div>
+      <h1>毛泽东诗词全集</h1>
+      <p class="ms-lead">一部可以按诗体、诗号与诗句检索的诗词全集。收录 <strong>78</strong> 首，共 <strong>74</strong> 题，涵盖七律、七绝、五律、古体与词作；其中 3 组组诗按一题收录，故 74 题共 78 首。</p>
+    </div>
+  </section>
+
+  <section class="ms-panel-wrap">
+    <div class="ms-wrap">
+      <div class="ms-panel">
+        <div class="ms-search-row">
+          <div class="ms-search-box">
+            <span class="ms-search-icon" aria-hidden="true">⌕</span>
+            <input id="msSearch" type="search" autocomplete="off" spellcheck="false" placeholder="按诗号 1–74、标题、作者或诗句搜索，如：001、沁园春、井冈山、雪" aria-label="搜索毛泽东诗词">
+          </div>
+          <button type="button" class="ms-random-btn" id="msRandomBtn">随便读一首</button>
+        </div>
+
+        <div class="ms-filter-row">
+          <span class="ms-filter-label">诗体</span>
+          <div class="ms-chips" id="msGenreChips"></div>
+        </div>
+
+        <div class="ms-filter-row ms-author-row" hidden>
+          <span class="ms-filter-label">诗人</span>
+          <div class="ms-chips ms-author-chips" id="msAuthorChips"></div>
+          <button type="button" class="ms-more-authors" id="msAllAuthorsBtn" aria-expanded="false">全部作者（1）</button>
+        </div>
+        <div class="ms-author-index" id="msAuthorIndex" hidden></div>
+
+        <div class="ms-toolbar">
+          <span class="ms-found" id="msFound">共 74 题</span>
+          <label class="ms-sort-label">排序
+            <select id="msSort" aria-label="排序方式">
+              <option value="id">诗号顺序</option>
+              <option value="title">题目顺序</option>
+            </select>
+          </label>
+          <button type="button" class="ms-fav-chip" id="msFavChip">我的收藏 <span id="msFavCount">0</span></button>
+        </div>
+        <div class="ms-active" id="msActive" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ms-list-section">
+    <div class="ms-wrap">
+      <div class="ms-grid" id="msGrid"></div>
+      <div class="ms-empty" id="msEmpty" hidden>
+        <strong>没有找到相应的毛泽东诗词</strong>
+        <span>换个关键词，或点「清除筛选」重新看看全部 74 题。</span>
+        <button type="button" class="ms-clear-btn" id="msEmptyClear">清除筛选</button>
+      </div>
+      <div class="ms-more-wrap">
+        <button type="button" class="ms-load-more" id="msLoadMore" hidden>再显示 24 题</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ms-footer">
+  <div class="ms-wrap">
+    <div>冰雪诗词 · 毛泽东诗词全集数字读本</div>
+    <div class="ms-footer-sub">诗词原文来自工作区《毛泽东诗词全集.txt》（74 题 78 首），保留原文字形，未作改写；赏析内容已全部上线（共 74 题）。</div>
+  </div>
+</footer>
+
+<div class="ms-modal-root" id="msDetail" hidden>
+  <div class="ms-modal-backdrop" data-ms-close></div>
+  <div class="ms-modal" role="dialog" aria-modal="true" aria-labelledby="msDetailTitle">
+    <button type="button" class="ms-modal-close" data-ms-close aria-label="关闭">✕</button>
+    <div class="ms-modal-scroll" id="msDetailBody"></div>
+  </div>
+</div>
+
+<div class="ms-modal-root" id="msAnalysis" hidden>
+  <div class="ms-modal-backdrop" data-ms-analysis-close></div>
+  <div class="ms-modal ms-analysis-modal" role="dialog" aria-modal="true" aria-labelledby="msAnalysisTitle">
+    <button type="button" class="ms-modal-close" data-ms-analysis-close aria-label="关闭">✕</button>
+    <div class="ms-modal-scroll" id="msAnalysisBody"></div>
+  </div>
+</div>
+
+<div class="ms-toast" id="msToast" role="status" aria-live="polite"></div>
+
+<script src="data/mao.js"></script>
+<script src="data/mao_analysis.js?v=2"></script>
+<script src="assets/mao.js?v=1"></script>
+<script src="data/media_index.js?v=1"></script>
+<script src="assets/mobile-enhance.js?v=1"></script>
+<script src="assets/page-stats.js?v=1"></script>
+</body>
+</html>

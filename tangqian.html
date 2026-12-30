@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b5e20">
+<title>唐前诗词 · 冰雪诗词</title>
+<meta name="description" content="冰雪诗词 · 唐前诗词：收录唐代以前先秦至隋代诗词 4291 首，5 个时代、127 位署名，按时代与作者目录检索，保留原编号。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bingxue2026.com/tangqian">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="唐前诗词 · 冰雪诗词">
+<meta property="og:description" content="冰雪诗词 · 唐前诗词：收录唐代以前先秦至隋代诗词 4291 首，5 个时代、127 位署名，按时代与作者目录检索，保留原编号。">
+<meta property="og:url" content="https://bingxue2026.com/tangqian">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://bingxue2026.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="唐前诗词 · 冰雪诗词">
+<meta name="twitter:description" content="冰雪诗词 · 唐前诗词：收录唐代以前先秦至隋代诗词 4291 首，5 个时代、127 位署名，按时代与作者目录检索，保留原编号。">
+<link rel="icon" type="image/svg+xml" href="assets/seal.svg">
+<link rel="stylesheet" href="assets/tangqian.css?v=1">
+<link rel="stylesheet" href="assets/mobile-enhance.css?v=1">
+</head>
+<body>
+<header class="tq-header">
+  <div class="tq-header-inner">
+    <a class="tq-brand" href="./index.html" aria-label="回到冰雪诗词首页">
+      <img src="assets/seal.svg" alt="">
+      <span class="tq-brand-text"><strong>冰雪诗词</strong><small>唐前诗词</small></span>
+    </a>
+    <a class="tq-back" href="./index.html#services">← 返回诗词探索</a>
+  </div>
+</header>
+
+<main class="tq-main">
+  <section class="tq-hero">
+    <div class="tq-wrap">
+      <div class="tq-kicker">PRE-TANG POETRY · 唐前诗词全集</div>
+      <h1>唐前诗词</h1>
+      <p class="tq-lead">收唐代以前诗词共 <strong>4291</strong> 首，跨 <strong>5</strong> 个时代、<strong>127</strong> 位署名（含佚名），自先秦《诗经》《楚辞》至隋代歌诗。按时代与作者目录检索，保留原书编号，可读全文、收藏与查看同时代同作者作品。</p>
+    </div>
+  </section>
+
+  <section class="tq-panel-wrap">
+    <div class="tq-wrap">
+      <div class="tq-panel">
+        <div class="tq-search-row">
+          <div class="tq-search-box">
+            <span class="tq-search-icon" aria-hidden="true">⌕</span>
+            <input id="tqSearch" type="search" autocomplete="off" spellcheck="false" placeholder="按序号 1–4291、题目、作者、时代或诗句搜索，如：001、关雎、屈原、魏晋" aria-label="搜索唐前诗词">
+          </div>
+        </div>
+
+        <div class="tq-dir-head">
+          <strong>时代目录</strong>
+          <span>先选时代，再按作者浏览</span>
+        </div>
+        <div class="tq-era-grid" id="tqEraGrid"></div>
+        <div class="tq-author-panel" id="tqAuthorPanel" hidden>
+          <div class="tq-author-head" id="tqAuthorHead"></div>
+          <div class="tq-author-grid" id="tqAuthorGrid"></div>
+        </div>
+
+        <div class="tq-toolbar">
+          <span class="tq-found" id="tqFound">共 4291 首</span>
+          <button type="button" class="tq-fav-chip" id="tqFavChip">我的收藏 <span id="tqFavCount">0</span></button>
+        </div>
+        <div class="tq-active" id="tqActive" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tq-list-section">
+    <div class="tq-wrap">
+      <div class="tq-list" id="tqList"></div>
+      <div class="tq-empty" id="tqEmpty" hidden>
+        <strong>没有找到相应的唐前诗词</strong>
+        <span>换个关键词，或清除筛选后重新查看全部 4291 首。</span>
+        <button type="button" class="tq-clear-btn" id="tqEmptyClear">清除筛选</button>
+      </div>
+      <div class="tq-more-wrap">
+        <button type="button" class="tq-load-more" id="tqLoadMore" hidden>再看 60 首</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="tq-footer">
+  <div class="tq-wrap">
+    <div>冰雪诗词 · 唐前诗词数字读本</div>
+    <div class="tq-footer-sub">原文来自工作区《唐代以前诗词全集.txt》（先秦 373 · 两汉 112 · 魏晋 1128 · 南北朝 2489 · 隋 189，合计 4291 首）。本页为总目录式检索页，不做逐首赏析与音频，保留原编号。</div>
+  </div>
+</footer>
+
+<div class="tq-modal-root" id="tqDetail" hidden>
+  <div class="tq-modal-backdrop" data-tq-close></div>
+  <div class="tq-modal" role="dialog" aria-modal="true" aria-labelledby="tqDetailTitle">
+    <button type="button" class="tq-modal-close" data-tq-close aria-label="关闭">✕</button>
+    <div class="tq-modal-scroll" id="tqDetailBody"></div>
+  </div>
+</div>
+
+<div class="tq-toast" id="tqToast" role="status" aria-live="polite"></div>
+
+<script src="data/tangqian.js"></script>
+<script src="assets/tangqian.js?v=2"></script>
+<script src="data/media_index.js?v=1"></script>
+<script src="assets/mobile-enhance.js?v=1"></script>
+<script src="assets/page-stats.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b5e20">
+<title>唐诗三百首 · 冰雪诗词</title>
+<meta name="description" content="冰雪诗词 · 唐诗三百首：收录 320 首唐诗，按诗体、诗人、诗号、题目与诗句检索。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bingxue2026.com/tangshi">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="唐诗三百首 · 冰雪诗词">
+<meta property="og:description" content="冰雪诗词 · 唐诗三百首：收录 320 首唐诗，按诗体、诗人、诗号、题目与诗句检索。">
+<meta property="og:url" content="https://bingxue2026.com/tangshi">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://bingxue2026.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="唐诗三百首 · 冰雪诗词">
+<meta name="twitter:description" content="冰雪诗词 · 唐诗三百首：收录 320 首唐诗，按诗体、诗人、诗号、题目与诗句检索。">
+<link rel="icon" type="image/svg+xml" href="assets/seal.svg">
+<link rel="stylesheet" href="assets/tangshi.css?v=10">
+<link rel="stylesheet" href="assets/mobile-enhance.css?v=1">
+</head>
+<body>
+<header class="ts-header">
+  <div class="ts-header-inner">
+    <a class="ts-brand" href="./index.html" aria-label="回到冰雪诗词首页">
+      <img src="assets/seal.svg" alt="">
+      <span class="ts-brand-text"><strong>冰雪诗词</strong><small>唐诗三百首</small></span>
+    </a>
+    <a class="ts-back" href="./index.html#services">← 返回诗词探索</a>
+  </div>
+</header>
+
+<main class="ts-main">
+  <section class="ts-hero">
+    <div class="ts-wrap">
+      <div class="ts-kicker">TANG POETRY · 唐诗三百首</div>
+      <h1>唐诗三百首</h1>
+      <p class="ts-lead">一部可以按诗体、诗人与诗句检索的唐诗选本。收录 <strong>320</strong> 首，遍及 <strong>77</strong> 位诗人，从五言绝句、七言律诗到长篇歌行，皆可细读。</p>
+    </div>
+  </section>
+
+  <section class="ts-panel-wrap">
+    <div class="ts-wrap">
+      <div class="ts-panel">
+        <div class="ts-search-row">
+          <div class="ts-search-box">
+            <span class="ts-search-icon" aria-hidden="true">⌕</span>
+            <input id="tsSearch" type="search" autocomplete="off" spellcheck="false" placeholder="按诗号、题目、作者或诗句搜索，如：001、李白、月下独酌、春眠" aria-label="搜索唐诗">
+          </div>
+          <button type="button" class="ts-random-btn" id="tsRandomBtn">随便读一首</button>
+        </div>
+
+        <div class="ts-filter-row">
+          <span class="ts-filter-label">诗体</span>
+          <div class="ts-chips" id="tsGenreChips"></div>
+        </div>
+
+        <div class="ts-filter-row ts-author-row">
+          <span class="ts-filter-label">诗人</span>
+          <div class="ts-chips ts-author-chips" id="tsAuthorChips"></div>
+          <button type="button" class="ts-more-authors" id="tsAllAuthorsBtn" aria-expanded="false">全部诗人（77）</button>
+        </div>
+        <div class="ts-author-index" id="tsAuthorIndex" hidden></div>
+
+        <div class="ts-toolbar">
+          <span class="ts-found" id="tsFound">共 320 首</span>
+          <label class="ts-sort-label">排序
+            <select id="tsSort" aria-label="排序方式">
+              <option value="id">诗号顺序</option>
+              <option value="author">按作者聚合</option>
+              <option value="title">题目顺序</option>
+            </select>
+          </label>
+          <button type="button" class="ts-fav-chip" id="tsFavChip">我的收藏 <span id="tsFavCount">0</span></button>
+        </div>
+        <div class="ts-active" id="tsActive" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ts-list-section">
+    <div class="ts-wrap">
+      <div class="ts-grid" id="tsGrid"></div>
+      <div class="ts-empty" id="tsEmpty" hidden>
+        <strong>没有找到相应的唐诗</strong>
+        <span>换个关键词，或点「清除筛选」重新看看全部 320 首。</span>
+        <button type="button" class="ts-clear-btn" id="tsEmptyClear">清除筛选</button>
+      </div>
+      <div class="ts-more-wrap">
+        <button type="button" class="ts-load-more" id="tsLoadMore" hidden>再显示 24 首</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ts-footer">
+  <div class="ts-wrap">
+    <div>冰雪诗词 · 唐诗三百首数字读本</div>
+    <div class="ts-footer-sub">古诗原文来自工作区《唐诗三百首.txt》；保留原文字形（含个别缺字符号 □），未作改写。</div>
+  </div>
+</footer>
+
+<div class="ts-modal-root" id="tsDetail" hidden>
+  <div class="ts-modal-backdrop" data-ts-close></div>
+  <div class="ts-modal" role="dialog" aria-modal="true" aria-labelledby="tsDetailTitle">
+    <button type="button" class="ts-modal-close" data-ts-close aria-label="关闭">✕</button>
+    <div class="ts-modal-scroll" id="tsDetailBody"></div>
+  </div>
+</div>
+
+<div class="ts-modal-root" id="tsAnalysis" hidden>
+  <div class="ts-modal-backdrop" data-ts-analysis-close></div>
+  <div class="ts-modal ts-analysis-modal" role="dialog" aria-modal="true" aria-labelledby="tsAnalysisTitle">
+    <button type="button" class="ts-modal-close" data-ts-analysis-close aria-label="关闭">✕</button>
+    <div class="ts-modal-scroll" id="tsAnalysisBody"></div>
+  </div>
+</div>
+
+<div class="ts-toast" id="tsToast" role="status" aria-live="polite"></div>
+
+<script src="data/tangshi.js"></script>
+<script src="data/tangshi_analysis.js?v=9"></script>
+<script src="assets/tangshi.js?v=10"></script>
+<script src="data/media_index.js?v=1"></script>
+<script src="assets/mobile-enhance.js?v=1"></script>
+<script src="assets/page-stats.js?v=1"></script>
+</body>
+</html>

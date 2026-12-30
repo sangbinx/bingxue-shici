@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b5e20">
+<title>宋词三百首 · 冰雪诗词</title>
+<meta name="description" content="冰雪诗词 · 宋词三百首：收录 280 首宋词，按词牌、词人、词号与词句检索。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bingxue2026.com/songci">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="冰雪诗词">
+<meta property="og:title" content="宋词三百首 · 冰雪诗词">
+<meta property="og:description" content="冰雪诗词 · 宋词三百首：收录 280 首宋词，按词牌、词人、词号与词句检索。">
+<meta property="og:url" content="https://bingxue2026.com/songci">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://bingxue2026.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="宋词三百首 · 冰雪诗词">
+<meta name="twitter:description" content="冰雪诗词 · 宋词三百首：收录 280 首宋词，按词牌、词人、词号与词句检索。">
+<link rel="icon" type="image/svg+xml" href="assets/seal.svg">
+<link rel="stylesheet" href="assets/songci.css?v=4">
+<link rel="stylesheet" href="assets/mobile-enhance.css?v=1">
+</head>
+<body>
+<header class="sc-header">
+  <div class="sc-header-inner">
+    <a class="sc-brand" href="./index.html" aria-label="回到冰雪诗词首页">
+      <img src="assets/seal.svg" alt="">
+      <span class="sc-brand-text"><strong>冰雪诗词</strong><small>宋词三百首</small></span>
+    </a>
+    <a class="sc-back" href="./index.html#services">← 返回诗词探索</a>
+  </div>
+</header>
+
+<main class="sc-main">
+  <section class="sc-hero">
+    <div class="sc-wrap">
+      <div class="sc-kicker">SONG LYRICS · 宋词三百首</div>
+      <h1>宋词三百首</h1>
+      <p class="sc-lead">一部可以按词牌、词人与词句检索的宋词选本。收录 <strong>280</strong> 首，遍及 <strong>83</strong> 位词人、<strong>167</strong> 个词牌，长调小令皆可细读。</p>
+    </div>
+  </section>
+
+  <section class="sc-panel-wrap">
+    <div class="sc-wrap">
+      <div class="sc-panel">
+        <div class="sc-search-row">
+          <div class="sc-search-box">
+            <span class="sc-search-icon" aria-hidden="true">⌕</span>
+            <input id="scSearch" type="search" autocomplete="off" spellcheck="false" placeholder="按词号 1–280、词牌、作者或词句搜索，如：001、苏轼、水调歌头、明月" aria-label="搜索宋词">
+          </div>
+          <button type="button" class="sc-random-btn" id="scRandomBtn">随便读一首</button>
+        </div>
+
+        <div class="sc-filter-row sc-tune-row">
+          <span class="sc-filter-label">词牌</span>
+          <div class="sc-chips sc-tune-chips" id="scTuneChips"></div>
+          <button type="button" class="sc-more-authors" id="scAllTunesBtn" aria-expanded="false">全部词牌（167）</button>
+        </div>
+        <div class="sc-author-index" id="scTuneIndex" hidden></div>
+
+        <div class="sc-filter-row sc-author-row">
+          <span class="sc-filter-label">词人</span>
+          <div class="sc-chips sc-author-chips" id="scAuthorChips"></div>
+          <button type="button" class="sc-more-authors" id="scAllAuthorsBtn" aria-expanded="false">全部词人（83）</button>
+        </div>
+        <div class="sc-author-index" id="scAuthorIndex" hidden></div>
+
+        <div class="sc-toolbar">
+          <span class="sc-found" id="scFound">共 280 首</span>
+          <label class="sc-sort-label">排序
+            <select id="scSort" aria-label="排序方式">
+              <option value="id">词号顺序</option>
+              <option value="title">词牌顺序</option>
+              <option value="author">按作者聚合</option>
+            </select>
+          </label>
+          <button type="button" class="sc-fav-chip" id="scFavChip">我的收藏 <span id="scFavCount">0</span></button>
+        </div>
+        <div class="sc-active" id="scActive" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sc-list-section">
+    <div class="sc-wrap">
+      <div class="sc-grid" id="scGrid"></div>
+      <div class="sc-empty" id="scEmpty" hidden>
+        <strong>没有找到相应的宋词</strong>
+        <span>换个关键词，或点「清除筛选」重新看看全部 280 首。</span>
+        <button type="button" class="sc-clear-btn" id="scEmptyClear">清除筛选</button>
+      </div>
+      <div class="sc-more-wrap">
+        <button type="button" class="sc-load-more" id="scLoadMore" hidden>再显示 24 首</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="sc-footer">
+  <div class="sc-wrap">
+    <div>冰雪诗词 · 宋词三百首数字读本</div>
+    <div class="sc-footer-sub">词作原文来自工作区《宋词三百首.txt》（共 280 首），保留原文字形，未作改写；赏析内容已全部上线（共 280 首）。</div>
+  </div>
+</footer>
+
+<div class="sc-modal-root" id="scDetail" hidden>
+  <div class="sc-modal-backdrop" data-sc-close></div>
+  <div class="sc-modal" role="dialog" aria-modal="true" aria-labelledby="scDetailTitle">
+    <button type="button" class="sc-modal-close" data-sc-close aria-label="关闭">✕</button>
+    <div class="sc-modal-scroll" id="scDetailBody"></div>
+  </div>
+</div>
+
+<div class="sc-modal-root" id="scAnalysis" hidden>
+  <div class="sc-modal-backdrop" data-sc-analysis-close></div>
+  <div class="sc-modal sc-analysis-modal" role="dialog" aria-modal="true" aria-labelledby="scAnalysisTitle">
+    <button type="button" class="sc-modal-close" data-sc-analysis-close aria-label="关闭">✕</button>
+    <div class="sc-modal-scroll" id="scAnalysisBody"></div>
+  </div>
+</div>
+
+<div class="sc-toast" id="scToast" role="status" aria-live="polite"></div>
+
+<script src="data/songci.js"></script>
+<script src="data/songci_analysis.js?v=2"></script>
+<script src="assets/songci.js?v=4"></script>
+<script src="data/media_index.js?v=1"></script>
+<script src="assets/mobile-enhance.js?v=1"></script>
+<script src="assets/page-stats.js?v=1"></script>
+</body>
+</html>

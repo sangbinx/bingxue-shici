@@ -1,0 +1,27 @@
+# 仅保留站点运行需要的文件；以下源码/备份/大素材仍保留在本地磁盘，不再进入 Git/线上发布。
+*.py
+*.pyc
+__pycache__/
+*.bak
+冰雪诗词_规范格式*.txt
+冰雪诗词全集_*.txt
+使用说明.txt
+userguide.txt
+README.md
+README.en.md
+启动.bat
+_headers.txt
+批量进度.txt
+待添加诗词.txt
+poem_ranking*.json
+ranking_compare_report.txt
+备份_*.html
+index_备份_*.html
+/data_poems.js
+/youxuan.js
+冰雪诗词_全部图片/
+健身锻炼视频/
+健身/
+朗诵/
+诗词朗诵视频/
+.wrangler/

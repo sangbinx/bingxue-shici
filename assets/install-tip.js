@@ -62,17 +62,17 @@
     tip.hidden = false;
   }
   function mobileGuideText() {
-    if (webview) return '您正在' + webview + '内浏览，请点右上角「···」→「在浏览器打开」，再在浏览器菜单里添加到主屏幕。';
+    if (webview) return '您正在' + webview + '内浏览，请点右上角「···」或菜单 →「在浏览器打开」，再在浏览器菜单里添加到主屏幕。';
     if (ios) {
       var ua = navigator.userAgent || '';
       var safari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|QQBrowser|MQQBrowser/i.test(ua);
       return safari ? '点底部「分享」（方框↑），选「添加到主屏幕」' : '请用 Safari 打开：点底部「分享」→「添加到主屏幕」';
     }
-    return '点右上角菜单「⋮」，选「添加到主屏幕」或「安装应用」';
+    return '点浏览器菜单「⋮/≡」→「添加到主屏幕/安装应用」（Edge 在右下角；菜单隐藏时先滑到顶部）';
   }
   function desktopGuideText() {
     if (webview) return '请点右上角菜单「在浏览器打开」，再在浏览器里安装到桌面。';
-    return '请点浏览器地址栏右侧的安装图标，或浏览器菜单 →「安装冰雪诗词」。';
+    return '请点浏览器地址栏右侧的安装图标；如果没有，请打开浏览器菜单（右上角「⋮」或「…」）→「安装应用」或「安装冰雪诗词」。';
   }
   function updateDesktopEntry() {
     if (!deskBtn) return;

@@ -451,10 +451,12 @@
   }
 
   function bind() {
-    var nav = $('#navChallenge');
-    if (nav) {
-      nav.addEventListener('click', function (e) { e.preventDefault(); openQuiz(); });
-    }
+    document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href="#challenge"]') : null;
+      if (!link) return;
+      e.preventDefault();
+      openQuiz();
+    });
     var modal = modalEl();
     if (modal) {
       modal.addEventListener('click', function (e) {

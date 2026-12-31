@@ -23,7 +23,7 @@
 <link rel="manifest" href="manifest.json">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://bingxue2026.com/#website", "url": "https://bingxue2026.com/", "name": "冰雪诗词", "alternateName": "冰雪诗词数字图书馆", "description": "冰雪诗词 · 每天一首 · 诗画古今：收录诗人冰雪自2019年9月2日至今原创诗词2103首，涵盖五绝、五律、七绝、七律与各类词牌，提供往日今朝、创作日历、诗词优选、主题诗词、朗诵与赏析。", "inLanguage": "zh-CN", "publisher": {"@id": "https://bingxue2026.com/#author"}}, {"@type": "Person", "@id": "https://bingxue2026.com/#author", "name": "冰雪", "url": "https://bingxue2026.com/"}, {"@type": "CollectionPage", "@id": "https://bingxue2026.com/#webpage", "url": "https://bingxue2026.com/", "name": "冰雪诗词 · 每天一首 · 诗画古今", "description": "冰雪诗词 · 每天一首 · 诗画古今：收录诗人冰雪自2019年9月2日至今原创诗词2103首，涵盖五绝、五律、七绝、七律与各类词牌，提供往日今朝、创作日历、诗词优选、主题诗词、朗诵与赏析。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://bingxue2026.com/#website"}, "about": {"@id": "https://bingxue2026.com/#author"}}]}</script>
 <link rel="icon" type="image/svg+xml" href="assets/seal.svg">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 <link rel="stylesheet" href="assets/tangfeng.css?v=4">
 <link rel="stylesheet" href="assets/mobile-enhance.css?v=3">
 </head>
@@ -32,8 +32,8 @@
 
 <div class="bx-install-tip" id="bxInstallTip" hidden>
   <span class="bx-install-tip-icon" aria-hidden="true">📱</span>
-  <span class="bx-install-tip-text" id="bxInstallTipText">点击这里安装冰雪诗词到桌面</span>
-  <button type="button" class="bx-install-tip-btn" id="bxInstallTipBtn" hidden>安装</button>
+  <button type="button" class="bx-install-tip-main" id="bxInstallTipBtn" hidden><span class="bx-install-tip-text" id="bxInstallTipText">安装冰雪诗词到桌面</span></button>
+  <span class="bx-install-tip-guide" id="bxInstallTipGuide" hidden><span class="bx-install-tip-text" id="bxInstallTipGuideText"></span></span>
   <button type="button" class="bx-install-tip-close" id="bxInstallTipClose" aria-label="关闭安装提示">×</button>
 </div>
 
@@ -590,6 +590,7 @@
     <div class="footer-col">
       <h3>关于冰雪诗词</h3>
       <p class="footer-note">冰雪，创作诗词十余年。收录诗人原创诗词 <span id="footerTotal" data-dyn="total">2103</span> 首，<span data-dyn="firstYear">2019</span> 至 <span data-dyn="lastYear">2026</span> 连续日更，涵盖五绝、五律、七绝、七律和<span data-dyn="tuneCount">90</span>个词牌。</p>
+      <button type="button" class="footer-link-btn bx-install-desk-btn" id="bxInstallDeskBtn" hidden title="安装冰雪诗词到电脑桌面">安装到桌面</button>
       <button type="button" class="footer-link-btn" id="footerOriginalBtn">返回原站 ↗</button>
     </div>
   </div>
@@ -704,6 +705,6 @@ window.BX_PROTO_CONFIG = Object.assign({
 <script src="assets/tangfeng.js?v=3"></script>
 <script src="assets/mobile-enhance.js?v=3"></script>
 <script src="assets/visitor-stats.js?v=1"></script>
-<script src="assets/install-tip.js?v=1"></script>
+<script src="assets/install-tip.js?v=2"></script>
 </body>
 </html>

@@ -803,14 +803,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .service-video-note { margin: 4px 0 0; font-family: "Microsoft YaHei", sans-serif; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
 
 
-/* ===== 正式版：原站入口暂时隐藏（保留按钮与事件，待恢复时删除本段） ===== */
-#headerOriginalBtn,
-#aboutOriginalBtn,
-#footerOriginalBtn,
-.original-link,
-.tf-quick-action[data-quick-action="original"],
-.about-links a.btn-ghost[href^="https://bingxue2026.com"] { display: none !important; }
-
 /* ===== 访客统计 ===== */
 .footer-visitors { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .footer-visitors strong { color: var(--ink-soft, inherit); font-weight: 700; }

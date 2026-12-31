@@ -2,7 +2,7 @@
   'use strict';
 
   var defaults = {
-    originalOrigin: 'https://bingxue2026.com',
+    originalOrigin: 'https://old.bingxue2026.com',
     editWorkerUrl: 'https://poem-edit.bingxue2026.com',
     aiWorkerUrl: 'https://poem.bingxue2026.com',
     r2Base: 'https://audio.bingxue2026.com',

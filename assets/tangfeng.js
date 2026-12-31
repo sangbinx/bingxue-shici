@@ -365,8 +365,14 @@
   function initSolar() {
     var rail = $('#tfSolarRail'), box = $('#tfSolarResult');
     if (!rail || !box) return;
+    var state = { term: '立春', shown: 12 };
     function render(termName) {
-      var term = SOLAR.filter(function (x) { return x.name === termName; })[0] || SOLAR[0];
+      if (termName) {
+        if (termName !== state.term) state.shown = 12;
+        state.term = termName;
+      }
+      var term = SOLAR.filter(function (x) { return x.name === state.term; })[0] || SOLAR[0];
+      state.term = term.name;
       $$('.tf-solar-btn', rail).forEach(function (b) {
         var on = b.getAttribute('data-solar') === term.name;
         b.classList.toggle('is-active', on);
@@ -374,7 +380,7 @@
       });
       var all = solarMatches(term);
       var total = all.length;
-      var list = all.slice(0, 12);
+      var list = all.slice(0, state.shown);
       var nowYear = new Date().getFullYear();
       var dateLabel = nowYear + '年' + term.month + '月' + solarDay(term, nowYear) + '日';
       if (!total) {
@@ -390,11 +396,18 @@
               '<a class="tf-btn-mini" href="' + poemUrl(p) + '">读全文 →</a>' +
               '<button type="button" class="tf-btn-mini" data-tf-hero="' + esc(p.id) + '">设为今日诗笺</button>' +
             '</div></article>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        (list.length < total ? '<div class="load-more-row"><button type="button" class="btn btn-outline" data-tf-solar-more>再看 12 首</button></div>' : '');
     }
     rail.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-solar]');
       if (btn) render(btn.getAttribute('data-solar'));
+    });
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tf-solar-more]')) {
+        state.shown += 12;
+        render();
+      }
     });
     render('立春');
   }
@@ -437,8 +450,14 @@
   function initFestival() {
     var rail = $('#tfFestivalRail'), box = $('#tfFestivalResult');
     if (!rail || !box) return;
+    var state = { name: '元旦', shown: 12 };
     function render(name) {
-      var fest = FESTIVALS.filter(function (x) { return x.name === name; })[0] || FESTIVALS[0];
+      if (name) {
+        if (name !== state.name) state.shown = 12;
+        state.name = name;
+      }
+      var fest = FESTIVALS.filter(function (x) { return x.name === state.name; })[0] || FESTIVALS[0];
+      state.name = fest.name;
       $$('.tf-festival-btn', rail).forEach(function (b) {
         var on = b.getAttribute('data-festival') === fest.name;
         b.classList.toggle('is-active', on);
@@ -446,7 +465,7 @@
       });
       var all = festivalMatches(fest);
       var total = all.length;
-      var list = all.slice(0, 12);
+      var list = all.slice(0, state.shown);
       if (!total) {
         box.innerHTML = '<p class="tf-solar-head">「' + esc(fest.name) + '」</p><p class="tf-empty-note">暂无匹配诗作，换个节庆日看看。</p>';
         return;
@@ -464,11 +483,18 @@
               '<a class="tf-btn-mini" href="' + poemUrl(p) + '">读全文 →</a>' +
               '<button type="button" class="tf-btn-mini" data-tf-hero="' + esc(p.id) + '">设为今日诗笺</button>' +
             '</div></article>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        (list.length < total ? '<div class="load-more-row"><button type="button" class="btn btn-outline" data-tf-festival-more>再看 12 首</button></div>' : '');
     }
     rail.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-festival]');
       if (btn) render(btn.getAttribute('data-festival'));
+    });
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tf-festival-more]')) {
+        state.shown += 12;
+        render();
+      }
     });
     render('元旦');
   }

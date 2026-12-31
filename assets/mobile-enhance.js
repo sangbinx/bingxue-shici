@@ -50,7 +50,7 @@
     if (!$('#calendar') || !$('#fun') || $('.tf-mobile-quickbar')) return;
     var links = [
       ['#today', '往日今朝'], ['#calendar', '诗词日历'], ['#crossyears', '跨年对照'],
-      ['#solar', '节气节日'], ['#compare', '对照品读'],
+      ['#solar', '节庆诗词'], ['#compare', '对照品读'],
       ['#library', '诗词总览'], ['#picks', '诗词优选'], ['#themes', '主题诗词'],
       ['#services', '诗词探索'], ['#challenge', '挑战古诗词']
     ];

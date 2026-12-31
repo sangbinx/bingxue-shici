@@ -19,6 +19,11 @@
 <meta name="twitter:description" content="冰雪诗词数字图书馆，收录冰雪原创诗词2103首，涵盖五绝、五律、七绝、七律及各类词牌，支持按体裁、主题、日期与关键词检索，并提供朗诵、赏析与视频。">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://bingxue2026.com/#website", "url": "https://bingxue2026.com/", "name": "冰雪诗词", "alternateName": "冰雪诗词数字图书馆", "description": "冰雪诗词数字图书馆，收录冰雪原创诗词2103首，涵盖五绝、五律、七绝、七律及各类词牌，支持按体裁、主题、日期与关键词检索，并提供朗诵、赏析与视频。", "inLanguage": "zh-CN", "publisher": {"@id": "https://bingxue2026.com/#author"}}, {"@type": "Person", "@id": "https://bingxue2026.com/#author", "name": "冰雪", "url": "https://bingxue2026.com/"}, {"@type": "CollectionPage", "@id": "https://bingxue2026.com/#webpage", "url": "https://bingxue2026.com/", "name": "冰雪诗词 · 数字图书馆", "description": "冰雪诗词数字图书馆，收录冰雪原创诗词2103首，涵盖五绝、五律、七绝、七律及各类词牌，支持按体裁、主题、日期与关键词检索，并提供朗诵、赏析与视频。", "inLanguage": "zh-CN", "isPartOf": {"@id": "https://bingxue2026.com/#website"}, "about": {"@id": "https://bingxue2026.com/#author"}}]}</script>
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="assets/oldpage-talk.css?v=1">
+<style id="bx-oldpage-hide-install">
+  #installTip, #browserTip { display: none !important; }
+  .button-group .edit-btn { display: inline-block !important; visibility: visible !important; }
+</style>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0e3; color: #2c2c2c; display: flex; flex-direction: column; min-height: 100vh; }
@@ -929,14 +934,9 @@ body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0
 </div>
 </div>
 
-<!-- 留言弹窗 -->
-<div class="modal" id="guestbookModal">
-<div class="guestbook-modal-content">
-<span class="modal-close" onclick="closeGuestbook()">&times;</span>
-<h3>📝 访客留言</h3>
-<div id="twikoo-global"></div>
-</div>
-</div>
+<!-- 诗词交流区弹窗（新系统） -->
+<div class="modal-root modal-root-top" id="talkModal" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- AI写诗弹窗 -->
 <div class="modal" id="aiPoemModal">
@@ -1176,7 +1176,6 @@ body { font-family: "Microsoft YaHei", "楷体", KaiTi, serif; background: #e8f0
     </div>
 </div>
 
-<script src="https://unpkg.com/twikoo@1.6.40/dist/twikoo.all.min.js"></script>
 <script>
 // ============================================================
 // 数据区
@@ -1230,7 +1229,7 @@ const TOP20 = [
 
 const AI_POEM_WORKER_URL = 'https://poem.bingxue2026.com';
 const POEM_EDIT_WORKER_URL = 'https://poem-edit.bingxue2026.com';
-const POEM_EDIT_TOKEN_KEY = 'bx_edit_token_v1';
+const POEM_EDIT_TOKEN_KEY = 'bx_poem_edit_token_v1';
 
 const editedPoems = {};
 
@@ -3179,9 +3178,19 @@ function showCustomEditDialog(id, current, saveHandler) {
             '<div style="margin-bottom:10px;"><div style="font-size:0.85rem;color:#666;margin-bottom:4px;">正文</div>' +
             '<textarea id="customEditTextarea" style="width:100%;height:220px;padding:10px;font-size:1rem;line-height:1.7;font-family:\'楷体\',KaiTi,serif;border:1px solid #4caf50;border-radius:6px;background:#f0fff4;resize:vertical;box-sizing:border-box;">' + escapePoemHtml(current.body) + '</textarea></div>' +
             '<div id="customEditError" style="color:#c62828;font-size:0.88rem;min-height:20px;margin-top:8px;"></div>' +
-            '<div class="btn-group" style="display:flex;gap:12px;justify-content:flex-end;margin-top:12px;">' +
+            '<div class="btn-group" style="display:flex;gap:12px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap;">' +
+            '<button class="pwd-btn" type="button" style="background:#eef4fb;color:#1b4fa8;border:1px solid #b9cfe8;padding:8px 14px;border-radius:8px;cursor:pointer;">修改口令</button>' +
             '<button class="cancel-btn" type="button">取消</button>' +
-            '<button class="save-btn" type="button">保存</button></div></div>';
+            '<button class="save-btn" type="button">保存</button></div>' +
+            '<div id="customEditPwdPanel" style="display:none;margin-top:12px;padding:12px;border:1px solid #d9e4ef;border-radius:10px;background:#f7fbff;">' +
+            '<div style="font-size:0.9rem;font-weight:700;color:#1e3a5f;margin-bottom:8px;">修改诗词编辑口令</div>' +
+            '<input id="customEditNewPwd" type="password" autocomplete="new-password" placeholder="新口令（8–64位）" style="width:100%;padding:8px 10px;border:1px solid #b9cfe8;border-radius:6px;margin-bottom:8px;font-size:1rem;box-sizing:border-box;">' +
+            '<input id="customEditNewPwd2" type="password" autocomplete="new-password" placeholder="再次输入新口令" style="width:100%;padding:8px 10px;border:1px solid #b9cfe8;border-radius:6px;margin-bottom:8px;font-size:1rem;box-sizing:border-box;">' +
+            '<div id="customEditPwdError" style="color:#c62828;font-size:0.85rem;min-height:18px;margin-bottom:8px;"></div>' +
+            '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+            '<button class="pwd-cancel-btn" type="button" style="background:#eee;color:#333;border:none;padding:7px 14px;border-radius:8px;cursor:pointer;">取消</button>' +
+            '<button class="pwd-save-btn" type="button" style="background:#4caf50;color:#fff;border:none;padding:7px 14px;border-radius:8px;cursor:pointer;">修改口令</button>' +
+            '</div></div></div>';
         document.body.appendChild(modal);
         var titleInput = modal.querySelector("#customEditTitle");
         var dateInput = modal.querySelector("#customEditDate");
@@ -3189,6 +3198,54 @@ function showCustomEditDialog(id, current, saveHandler) {
         var saveBtn = modal.querySelector(".save-btn");
         var cancelBtn = modal.querySelector(".cancel-btn");
         var errEl = modal.querySelector("#customEditError");
+        var pwdBtn = modal.querySelector(".pwd-btn");
+        var pwdPanel = modal.querySelector("#customEditPwdPanel");
+        var pwdNew = modal.querySelector("#customEditNewPwd");
+        var pwdNew2 = modal.querySelector("#customEditNewPwd2");
+        var pwdErr = modal.querySelector("#customEditPwdError");
+        var pwdSave = modal.querySelector(".pwd-save-btn");
+        var pwdCancel = modal.querySelector(".pwd-cancel-btn");
+        var pwdBusy = false;
+        pwdBtn.onclick = function() {
+            pwdPanel.style.display = pwdPanel.style.display === 'none' ? 'block' : 'none';
+            pwdErr.textContent = "";
+            if (pwdPanel.style.display === 'block') setTimeout(function() { pwdNew.focus(); }, 30);
+        };
+        pwdCancel.onclick = function() {
+            if (pwdBusy) return;
+            pwdPanel.style.display = 'none';
+            pwdNew.value = ""; pwdNew2.value = ""; pwdErr.textContent = "";
+        };
+        pwdSave.onclick = async function() {
+            if (pwdBusy) return;
+            var p1 = pwdNew.value.trim();
+            var p2 = pwdNew2.value.trim();
+            pwdErr.textContent = "";
+            if (p1.length < 8 || p1.length > 64) { pwdErr.textContent = "新口令长度需为 8–64 位"; pwdNew.focus(); return; }
+            if (p1 !== p2) { pwdErr.textContent = "两次输入的新口令不一致"; pwdNew2.focus(); return; }
+            pwdBusy = true; pwdSave.disabled = true; pwdSave.textContent = "修改中...";
+            try {
+                var tok = getEditToken();
+                if (!tok) tok = await askEditToken();
+                if (!tok) throw new Error("未验证口令，未修改");
+                var rp = await fetch(POEM_EDIT_WORKER_URL + "/change-password", {
+                    method: "POST", cache: "no-store",
+                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+                    body: JSON.stringify({ new_password: p1 })
+                });
+                var dp = null;
+                try { dp = await rp.json(); } catch (e2) {}
+                if (!rp.ok || !dp || !dp.success) throw new Error((dp && dp.error) || ("修改口令失败（HTTP " + rp.status + "）"));
+                setEditToken(p1);
+                pwdNew.value = ""; pwdNew2.value = "";
+                pwdPanel.style.display = "none";
+                alert("编辑口令已修改");
+            } catch (e) {
+                pwdErr.textContent = (e && e.message) ? e.message : "修改口令失败，请重试";
+            } finally {
+                pwdBusy = false; pwdSave.disabled = false; pwdSave.textContent = "修改口令";
+            }
+        };
         var busy = false;
         saveBtn.onclick = async function() {
             if (busy) return;
@@ -3269,36 +3326,17 @@ async function editPoem(id) {
 // ============================================================
 // 评论区（每首诗词下方）
 // ============================================================
-function loadPoemComment(poemId, containerId) {
-    if (typeof twikoo === 'undefined') {
-        console.error('Twikoo 未加载');
-        return;
-    }
-    if (window['twikoo_' + poemId]) return;
-    twikoo.init({
-        envId: 'https://twikoo.bingxue2026.com',
-        el: '#' + containerId,
-        path: '/poem/' + poemId,
-        lang: 'zh-CN',
-        pageSize: 20,
-        showPoweredBy: false
-    }).then(() => {
-        window['twikoo_' + poemId] = true;
-    }).catch(err => console.error('评论加载失败', err));
+function loadPoemComment() {
+    // 旧 Twikoo 评论已下线，统一接入新诗词交流区
 }
 
 function togglePoemComment(poemId) {
-    const commentArea = document.getElementById('poem-comment-' + poemId);
-    if (!commentArea) return;
-    if (commentArea.classList.contains('active')) {
-        commentArea.classList.remove('active');
+    var poem = (typeof getPoemById === 'function') ? getPoemById(poemId) : null;
+    var title = poem ? (typeof getDisplayPoem === 'function' ? getDisplayPoem(poem).title : (poem.title || '')) : '';
+    if (window.BXTalk && typeof window.BXTalk.open === 'function') {
+        window.BXTalk.open({ poemId: String(poemId), poemTitle: title });
     } else {
-        commentArea.classList.add('active');
-        const containerId = 'twikoo-poem-' + poemId;
-        const containerDiv = document.getElementById(containerId);
-        if (containerDiv && containerDiv.innerHTML.trim() === '') {
-            loadPoemComment(poemId, containerId);
-        }
+        alert('诗词交流区正在加载，请稍后再试');
     }
 }
 
@@ -3697,25 +3735,17 @@ document.addEventListener('DOMContentLoaded', function() {
 let globalTwikooInited = false;
 
 function openGuestbook() {
-    beforeCenterAction();
-    const modal = document.getElementById('guestbookModal');
-    modal.classList.add('active');
-    if (!globalTwikooInited && typeof twikoo !== 'undefined') {
-        twikoo.init({
-            envId: 'https://twikoo.bingxue2026.com',
-            el: '#twikoo-global',
-            path: '/guestbook',
-            lang: 'zh-CN',
-            pageSize: 30,
-            showPoweredBy: false
-        }).then(() => {
-            globalTwikooInited = true;
-        }).catch(err => console.error('全局留言板初始化失败', err));
+    if (window.BXTalk && typeof window.BXTalk.open === 'function') {
+        window.BXTalk.open();
+    } else {
+        alert('诗词交流区正在加载，请稍后再试');
     }
 }
 
 function closeGuestbook() {
-    document.getElementById('guestbookModal').classList.remove('active');
+    if (window.BXTalk && typeof window.BXTalk.close === 'function') {
+        window.BXTalk.close();
+    }
 }
 
 // ============================================================
@@ -4926,6 +4956,7 @@ function safeToggleLinks() {
 
 window.onload = init;
 </script>
+<script src="assets/oldpage-talk.js?v=1"></script>
 <!-- 访客统计 -->
 <script>
 (function() {
@@ -4968,26 +4999,6 @@ window.onload = init;
 })();
 </script>
 
-<!-- Twikoo 评论区优化 -->
-<script>
-(function() {
-  try {
-    localStorage.removeItem('twikoo');
-  } catch(e) {}
-  window.addEventListener('load', function() {
-    setTimeout(function() {
-      var footerLinks = document.querySelectorAll('.tk-footer a');
-      footerLinks.forEach(function(link) {
-        var span = document.createElement('span');
-        span.textContent = link.textContent;
-        if (link.parentNode) {
-          link.parentNode.replaceChild(span, link);
-        }
-      });
-    }, 600);
-  });
-})();
-</script>
 
 <script>
 /*

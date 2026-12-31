@@ -198,10 +198,10 @@
       ranked: Object.keys(rankedSet).length,
       recent: recent,
       copyrightYear: copyrightYear,
-      title: '冰雪诗词 · 原创诗词数字馆｜' + yearSpan + ' 年 ' + total + ' 首，每天一首',
-      description: '冰雪诗词是诗人冰雪的原创诗词数字馆，收录冰雪原创诗词 ' + total + ' 首，' + firstYear + ' 至 ' + lastYear + ' 连续日更 ' + yearSpan + ' 年。提供往日今朝、创作日历、跨年对照、二十四节气诗词、朗诵赏析与 A4 诗笺打印，均为诗人冰雪原创。',
-      ogDescription: '冰雪，写诗十余年。' + firstYear + ' 至 ' + lastYear + ' 连续日更，冰雪原创诗词 ' + total + ' 首，往日今朝、朗诵赏析、创作日历与二十四节气诗笺。',
-      twitterDescription: '冰雪原创诗词 ' + total + ' 首，' + firstYear + ' 至 ' + lastYear + ' 连续日更，往日今朝、朗诵赏析、创作日历。'
+      title: '冰雪诗词网 - 冰雪诗词官网｜' + yearSpan + ' 年 ' + total + ' 首原创诗词，每天一首',
+      description: '冰雪诗词网（冰雪诗词数字馆）是诗人冰雪的原创诗词网站，收录冰雪原创诗词 ' + total + ' 首，' + firstYear + ' 至 ' + lastYear + ' 连续日更 ' + yearSpan + ' 年。提供往日今朝、诗词日历、跨年对照、二十四节气诗词、朗诵赏析与 A4 诗笺打印，均为诗人冰雪原创。',
+      ogDescription: '冰雪诗词网（冰雪诗词数字馆）：冰雪，写诗十余年。' + firstYear + ' 至 ' + lastYear + ' 连续日更，冰雪原创诗词 ' + total + ' 首，往日今朝、朗诵赏析、诗词日历与二十四节气诗笺。',
+      twitterDescription: '冰雪诗词网（冰雪诗词数字馆）：冰雪原创诗词 ' + total + ' 首，' + firstYear + ' 至 ' + lastYear + ' 连续日更，往日今朝、朗诵赏析、诗词日历。'
     };
   }
 
@@ -262,6 +262,7 @@
         var updated = false;
         graph.forEach(function (node) {
           if (node['@type'] === 'WebSite') {
+            node.alternateName = '冰雪诗词网（冰雪诗词数字图书馆）';
             node.description = d.description;
             updated = true;
           } else if (node['@type'] === 'Person') {

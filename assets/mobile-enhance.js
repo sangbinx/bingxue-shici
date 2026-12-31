@@ -49,12 +49,12 @@
   function initMobileQuickbar() {
     if (!$('#calendar') || !$('#fun') || $('.tf-mobile-quickbar')) return;
     var links = [
-      ['#today', '往日今朝'], ['#calendar', '创作日历'], ['#crossyears', '跨年对照'],
-      ['#solar', '节气节日'], ['#compare', '对照品读'], ['#fun', '趣味互动'],
+      ['#today', '往日今朝'], ['#calendar', '诗词日历'], ['#crossyears', '跨年对照'],
+      ['#solar', '节气节日'], ['#compare', '对照品读'],
       ['#library', '诗词总览'], ['#picks', '诗词优选'], ['#themes', '主题诗词'],
-      ['#services', '诗词探索'], ['#challenge', '挑战答题']
+      ['#services', '诗词探索'], ['#challenge', '挑战古诗词']
     ];
-    var actions = [['talk', '诗词交流'], ['original', '原站入口']];
+    var actions = [['talk', '诗词交流'], ['original', '原网站入口']];
     var bar = document.createElement('nav');
     bar.className = 'tf-mobile-quickbar';
     bar.setAttribute('aria-label', '手机快捷跳转');
@@ -96,7 +96,7 @@
     updateActive();
   }
 
-  /* ---------- 3. 手机端「创作日历」详情底部抽屉 ---------- */
+  /* ---------- 3. 手机端「诗词日历」详情底部抽屉 ---------- */
   function initMobileCalendarSheet() {
     var grid = $('#tfCalGrid');
     var detail = $('#tfCalDetail');
